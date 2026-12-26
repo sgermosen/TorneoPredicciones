@@ -1,5 +1,6 @@
 import { html, useEffect } from '../core/dom.js';
 import { useApi } from '../core/api.js';
+import { useFavoritesFirst } from '../core/favorites.js';
 import { count, share, useOdds } from '../core/format.js';
 import { Link, useTitle } from '../core/router.js';
 import { session$ } from '../core/session.js';
@@ -47,9 +48,10 @@ export default function Home() {
 }
 
 function SportStrip({ sports }) {
-    return sports.length > 0 && html`
+    const ordered = useFavoritesFirst(sports);
+    return ordered.length > 0 && html`
         <nav class="scroller sport-strip" aria-label="Deportes con eventos">
-            ${sports.map(sport => html`
+            ${ordered.map(sport => html`
                 <${Link} key=${sport.code} to=${`/app/deportes/${sport.code}`} class="sport-chip">
                     <${Icon} name=${sportIcon(sport.code)} size=${22} />
                     <span>${sport.name}</span>

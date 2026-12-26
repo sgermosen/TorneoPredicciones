@@ -1,11 +1,17 @@
 import { api } from './api.js';
-import { createStore } from './store.js';
+import { createStore, useStore } from './store.js';
 import { toast } from '../ui/feedback.js';
 
 export const favorites$ = createStore({ items: [], keys: new Set() });
 
 function keep(items) {
     favorites$.set({ items, keys: new Set(items.map(item => `${item.kind}:${item.key}`)) });
+}
+
+export function useFavoritesFirst(sports) {
+    const keys = useStore(favorites$, state => state.keys);
+    const rank = sport => (keys.has(`Sport:${sport.code}`) ? 0 : 1);
+    return [...sports].sort((a, b) => rank(a) - rank(b));
 }
 
 export async function loadFavorites() {

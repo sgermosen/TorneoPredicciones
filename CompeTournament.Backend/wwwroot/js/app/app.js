@@ -1,7 +1,7 @@
 import { html, useEffect, useState } from './core/dom.js';
 import { useApi } from './core/api.js';
 import { listenToEvents } from './core/events.js';
-import { loadFavorites } from './core/favorites.js';
+import { loadFavorites, useFavoritesFirst } from './core/favorites.js';
 import { number } from './core/format.js';
 import { connection$, sportsbook } from './core/hub.js';
 import { findRoute, Link, navigate, useLocation, usePage } from './core/router.js';
@@ -114,7 +114,7 @@ function Header({ session }) {
 function SideNav() {
     const { data: sports } = useApi('sportsbook/sports');
     const live = sports?.reduce((sum, sport) => sum + sport.live, 0) ?? 0;
-    const active = sports?.filter(sport => sport.live + sport.upcoming > 0) ?? [];
+    const active = useFavoritesFirst(sports?.filter(sport => sport.live + sport.upcoming > 0) ?? []);
 
     return html`
         <nav class="side" aria-label="Secciones">
