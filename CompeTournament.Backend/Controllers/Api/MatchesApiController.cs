@@ -14,11 +14,19 @@ namespace CompeTournament.Backend.Controllers.Api
     {
         private readonly ApplicationDbContext _context;
         private readonly IMatchClosingService _matchClosingService;
+        private readonly IGroupAccessService _groupAccess;
+        private readonly TimeProvider _clock;
 
-        public MatchesApiController(ApplicationDbContext context, IMatchClosingService matchClosingService)
+        public MatchesApiController(
+            ApplicationDbContext context,
+            IMatchClosingService matchClosingService,
+            IGroupAccessService groupAccess,
+            TimeProvider clock)
         {
             _context = context;
             _matchClosingService = matchClosingService;
+            _groupAccess = groupAccess;
+            _clock = clock;
         }
 
         [HttpPost("{id:int}/close")]
@@ -54,6 +62,7 @@ namespace CompeTournament.Backend.Controllers.Api
 
             var match = await _context.Matches
                 .Where(m => m.Id == id)
+                .Include(m => m.Group)
                 .Include(m => m.Local)
                 .Include(m => m.Visitor)
                 .Include(m => m.Status)
@@ -65,39 +74,17 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
+            if (!await _groupAccess.CanViewAsync(match.GroupId, User))
+            {
+                return StatusCode(403, new { message = "Este torneo es privado; necesitas una invitación." });
+            }
+
             var prediction = await _context.Predictions
                 .Where(p => p.MatchId == id && p.CreatedBy == userId)
                 .AsNoTracking()
                 .FirstOrDefaultAsync();
 
-            return Ok(new MatchDto
-            {
-                Id = match.Id,
-                DateTime = DateTime.SpecifyKind(match.DateTime, DateTimeKind.Utc),
-                GroupId = match.GroupId,
-                LocalId = match.LocalId,
-                LocalName = match.Local?.Name,
-                LocalInitials = match.Local?.Initials,
-                LocalPictureUrl = match.Local?.PictureUrl,
-                VisitorId = match.VisitorId,
-                VisitorName = match.Visitor?.Name,
-                VisitorInitials = match.Visitor?.Initials,
-                VisitorPictureUrl = match.Visitor?.PictureUrl,
-                LocalPoints = match.LocalPoints,
-                VisitorPoints = match.VisitorPoints,
-                StatusId = match.StatusId,
-                StatusName = match.Status?.Name,
-                IsOpen = match.StatusId == 1,
-                MyPrediction = prediction == null ? null : new PredictionDto
-                {
-                    Id = prediction.Id,
-                    MatchId = prediction.MatchId,
-                    LocalPoints = prediction.LocalPoints,
-                    VisitorPoints = prediction.VisitorPoints,
-                    IsBanker = prediction.IsBanker,
-                    AdquiredPoints = prediction.AdquiredPoints
-                }
-            });
+            return Ok(match.ToDto(prediction, match.Group.PredictionCutoffMinutes, _clock.GetUtcNow().UtcDateTime));
         }
     }
 }

@@ -35,6 +35,15 @@
                 <span asp-validation-for="TournamentTypeId" class="text-danger"></span>
             </div>
         </div>
+        <div class="row">
+            <div class="col-md-2">
+                <label asp-for="PredictionCutoffMinutes" class="control-label">Cierre de predicciones (minutos antes)</label>
+            </div>
+            <div class="col-md-4">
+                <input asp-for="PredictionCutoffMinutes" type="number" min="0" max="1440" class="form-control" />
+                <span asp-validation-for="PredictionCutoffMinutes" class="text-danger"></span>
+            </div>
+        </div>
         <br /><br />
         <div class="row">
             <div class="col-md-2">

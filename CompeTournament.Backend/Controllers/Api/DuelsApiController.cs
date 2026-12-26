@@ -2,9 +2,11 @@ namespace CompeTournament.Backend.Controllers.Api
 {
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Helpers;
     using CompeTournament.Shared.Tournaments;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.EntityFrameworkCore;
+    using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Threading.Tasks;
@@ -12,13 +14,13 @@ namespace CompeTournament.Backend.Controllers.Api
     [Route("api/groups/{groupId:int}")]
     public class DuelsApiController : ApiControllerBase
     {
-        private const int StatusTerminado = 3;
-
         private readonly ApplicationDbContext _context;
+        private readonly TimeProvider _clock;
 
-        public DuelsApiController(ApplicationDbContext context)
+        public DuelsApiController(ApplicationDbContext context, TimeProvider clock)
         {
             _context = context;
+            _clock = clock;
         }
 
         [HttpPost("duels")]
@@ -51,6 +53,11 @@ namespace CompeTournament.Backend.Controllers.Api
             if (match == null)
             {
                 return NotFound(new { message = "El partido no es de este torneo." });
+            }
+
+            if (!match.AcceptsPredictions(group.PredictionCutoffMinutes, _clock.GetUtcNow().UtcDateTime))
+            {
+                return BadRequest(new { message = "El partido ya cerró; reta en uno que siga abierto." });
             }
 
             var exists = await _context.Duels.AsNoTracking().AnyAsync(d => d.MatchId == request.MatchId
@@ -93,7 +100,10 @@ namespace CompeTournament.Backend.Controllers.Api
         {
             var userId = CurrentUserId;
 
-            var duel = await _context.Duels.FirstOrDefaultAsync(d => d.Id == id && d.GroupId == groupId);
+            var duel = await _context.Duels
+                .Include(d => d.Match)
+                .Include(d => d.Group)
+                .FirstOrDefaultAsync(d => d.Id == id && d.GroupId == groupId);
             if (duel == null)
             {
                 return NotFound();
@@ -107,6 +117,11 @@ namespace CompeTournament.Backend.Controllers.Api
             if (duel.Status != "Pending")
             {
                 return Conflict(new { message = "Este duelo ya fue respondido." });
+            }
+
+            if (status == "Accepted" && !duel.Match.AcceptsPredictions(duel.Group.PredictionCutoffMinutes, _clock.GetUtcNow().UtcDateTime))
+            {
+                return Conflict(new { message = "El partido ya cerró; este duelo venció." });
             }
 
             duel.Status = status;
@@ -156,7 +171,7 @@ namespace CompeTournament.Backend.Controllers.Api
             var result = new List<DuelDto>();
             foreach (var duel in duels.OrderByDescending(d => d.Id))
             {
-                var closed = duel.Match != null && duel.Match.StatusId == StatusTerminado;
+                var closed = duel.Match != null && duel.Match.StatusId == MatchRules.Finished;
                 int? challengerPoints = null;
                 int? opponentPoints = null;
                 string winnerName = null;

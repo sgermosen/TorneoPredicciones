@@ -980,6 +980,7 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                 unique: true,
                 filter: "[NormalizedUserName] IS NOT NULL");
         }
+
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

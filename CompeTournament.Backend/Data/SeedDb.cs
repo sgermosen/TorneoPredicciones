@@ -272,7 +272,7 @@
                 LocalId = localId,
                 VisitorId = visitorId,
                 DateTime = DateTime.UtcNow.AddDays(daysFromNow),
-                StatusId = 1
+                StatusId = MatchRules.Open
             });
         }
 

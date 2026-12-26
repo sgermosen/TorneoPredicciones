@@ -1,6 +1,7 @@
 namespace CompeTournament.Backend.Controllers.Api
 {
     using CompeTournament.Backend.Data;
+    using CompeTournament.Backend.Helpers;
     using CompeTournament.Shared.Scoring;
     using CompeTournament.Shared.Tournaments;
     using Microsoft.AspNetCore.Mvc;
@@ -24,7 +25,7 @@ namespace CompeTournament.Backend.Controllers.Api
             var userId = CurrentUserId;
 
             var query = _context.Predictions
-                .Where(p => p.CreatedBy == userId && p.Match.StatusId == 3);
+                .Where(p => p.CreatedBy == userId && p.Match.StatusId == MatchRules.Finished);
 
             if (groupId.HasValue)
             {

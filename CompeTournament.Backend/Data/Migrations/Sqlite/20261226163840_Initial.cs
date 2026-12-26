@@ -978,6 +978,7 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                 column: "NormalizedUserName",
                 unique: true);
         }
+
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

@@ -28,6 +28,8 @@ namespace CompeTournament.Shared.Tournaments
 
         public int PredictionCost { get; set; }
 
+        public int PredictionCutoffMinutes { get; set; }
+
         public List<MatchDto> Matches { get; set; } = new List<MatchDto>();
 
         public List<StandingDto> Standings { get; set; } = new List<StandingDto>();

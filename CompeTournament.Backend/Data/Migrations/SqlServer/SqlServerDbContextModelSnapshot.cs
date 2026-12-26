@@ -287,6 +287,9 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Property<int>("PredictionCost")
                         .HasColumnType("int");
 
+                    b.Property<int>("PredictionCutoffMinutes")
+                        .HasColumnType("int");
+
                     b.Property<string>("Requirements")
                         .HasColumnType("nvarchar(max)");
 
@@ -299,6 +302,10 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedBy");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique()
+                        .HasFilter("[InviteCode] IS NOT NULL");
 
                     b.HasIndex("TournamentTypeId");
 
@@ -359,7 +366,9 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
 
                     b.HasIndex("CreatedBy");
 
-                    b.HasIndex("GroupId");
+                    b.HasIndex("GroupId", "ApplicationUserId")
+                        .IsUnique()
+                        .HasFilter("[ApplicationUserId] IS NOT NULL");
 
                     b.ToTable("GroupUsers");
                 });
@@ -609,7 +618,9 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
 
                     b.HasIndex("CreatedBy");
 
-                    b.HasIndex("MatchId");
+                    b.HasIndex("MatchId", "CreatedBy")
+                        .IsUnique()
+                        .HasFilter("[CreatedBy] IS NOT NULL");
 
                     b.ToTable("Predictions");
                 });

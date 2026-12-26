@@ -41,6 +41,9 @@ namespace CompeTournament.Mobile.Core.ViewModels
         [ObservableProperty]
         private string _predictionCost = "0";
 
+        [ObservableProperty]
+        private string _predictionCutoffMinutes = "0";
+
         public async Task InitializeAsync()
         {
             if (IsBusy)
@@ -105,7 +108,8 @@ namespace CompeTournament.Mobile.Core.ViewModels
                     IsPublic = IsPublic,
                     CreditsEnabled = CreditsEnabled,
                     InitialCredits = int.TryParse(InitialCredits, out var initial) ? initial : 0,
-                    PredictionCost = int.TryParse(PredictionCost, out var cost) ? cost : 0
+                    PredictionCost = int.TryParse(PredictionCost, out var cost) ? cost : 0,
+                    PredictionCutoffMinutes = int.TryParse(PredictionCutoffMinutes, out var cutoff) ? cutoff : 0
                 });
 
                 await _navigation.GoBackAsync();

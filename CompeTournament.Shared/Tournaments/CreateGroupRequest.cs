@@ -20,5 +20,8 @@ namespace CompeTournament.Shared.Tournaments
         public int? InitialCredits { get; set; }
 
         public int? PredictionCost { get; set; }
+
+        [Range(0, 1440)]
+        public int? PredictionCutoffMinutes { get; set; }
     }
 }

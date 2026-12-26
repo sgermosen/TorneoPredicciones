@@ -25,6 +25,7 @@ namespace CompeTournament.Backend.Persistence.Implementations
         public async Task<Match> GetByIdWithChildrens(int key)
         {
             var entity = await Context.Matches.Where(p => p.Id == key)
+                .Include(p => p.Group)
                 .Include(p => p.Visitor)
                  .Include(p => p.Local)
                 .FirstOrDefaultAsync();

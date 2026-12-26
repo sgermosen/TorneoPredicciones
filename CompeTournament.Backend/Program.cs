@@ -137,11 +137,14 @@ namespace CompeTournament.Backend
             var timeZoneId = builder.Configuration["Tournament:TimeZone"] ?? "America/Santo_Domingo";
             builder.Services.AddSingleton(TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
 
+            builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddTransient<DatabaseMigrator>();
             builder.Services.AddTransient<SeedDb>();
             builder.Services.AddScoped<IUserHelper, UserHelper>();
             builder.Services.AddScoped<IMailHelper, MailHelper>();
             builder.Services.AddScoped<ITokenService, TokenService>();
+            builder.Services.AddScoped<IGroupAccessService, GroupAccessService>();
+            builder.Services.AddScoped<IPredictionService, PredictionService>();
             builder.Services.AddScoped<IMatchClosingService, MatchClosingService>();
             builder.Services.AddScoped<IMatchResultsProvider, ManualResultsProvider>();
             builder.Services.AddScoped<IJornadaRecapGenerator, TemplateRecapGenerator>();

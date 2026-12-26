@@ -42,6 +42,9 @@
                         <Label Style="{StaticResource Body}" Text="Torneo público (lo ven todos)" VerticalOptions="Center" />
                     </HorizontalStackLayout>
 
+                    <Label Style="{StaticResource Muted}" Text="Minutos antes del partido en que se cierran las predicciones" />
+                    <Entry Style="{StaticResource Field}" Keyboard="Numeric" Placeholder="0 = hasta que empiece" Text="{Binding PredictionCutoffMinutes}" />
+
                     <HorizontalStackLayout Spacing="10">
                         <Switch IsToggled="{Binding CreditsEnabled}" OnColor="{StaticResource Accent}" />
                         <Label Style="{StaticResource Body}" Text="Usar fichas" VerticalOptions="Center" />

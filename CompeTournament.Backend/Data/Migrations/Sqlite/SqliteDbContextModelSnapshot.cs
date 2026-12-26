@@ -273,6 +273,9 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.Property<int>("PredictionCost")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("PredictionCutoffMinutes")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Requirements")
                         .HasColumnType("TEXT");
 
@@ -285,6 +288,9 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedBy");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique();
 
                     b.HasIndex("TournamentTypeId");
 
@@ -343,7 +349,8 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
 
                     b.HasIndex("CreatedBy");
 
-                    b.HasIndex("GroupId");
+                    b.HasIndex("GroupId", "ApplicationUserId")
+                        .IsUnique();
 
                     b.ToTable("GroupUsers");
                 });
@@ -583,7 +590,8 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
 
                     b.HasIndex("CreatedBy");
 
-                    b.HasIndex("MatchId");
+                    b.HasIndex("MatchId", "CreatedBy")
+                        .IsUnique();
 
                     b.ToTable("Predictions");
                 });

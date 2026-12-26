@@ -8,6 +8,8 @@ namespace CompeTournament.Shared.Tournaments
 
         public DateTime DateTime { get; set; }
 
+        public DateTime ClosesAt { get; set; }
+
         public int GroupId { get; set; }
 
         public int? TournamentId { get; set; }

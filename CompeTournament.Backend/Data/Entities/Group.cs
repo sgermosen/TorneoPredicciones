@@ -17,6 +17,8 @@ namespace CompeTournament.Backend.Data.Entities
 
         public int PredictionCost { get; set; }
 
+        public int PredictionCutoffMinutes { get; set; }
+
         [StringLength(12)]
         public string InviteCode { get; set; }
 

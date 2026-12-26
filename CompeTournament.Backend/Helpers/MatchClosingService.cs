@@ -29,7 +29,7 @@ namespace CompeTournament.Backend.Helpers
         public async Task<bool> CloseMatchAsync(int matchId, int localPoints, int visitorPoints)
         {
             var match = await _context.Matches.FirstOrDefaultAsync(m => m.Id == matchId);
-            if (match == null || match.StatusId == 3)
+            if (match == null || match.StatusId == MatchRules.Finished)
             {
                 return false;
             }
@@ -40,7 +40,7 @@ namespace CompeTournament.Backend.Helpers
 
             match.LocalPoints = localPoints;
             match.VisitorPoints = visitorPoints;
-            match.StatusId = 3;
+            match.StatusId = MatchRules.Finished;
             _context.Entry(match).State = EntityState.Modified;
 
             var outcome = PredictionScoring.GetOutcome(localPoints, visitorPoints);

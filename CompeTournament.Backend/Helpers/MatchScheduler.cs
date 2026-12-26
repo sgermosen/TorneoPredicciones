@@ -11,36 +11,41 @@ namespace CompeTournament.Backend.Helpers
 
     public class MatchScheduler : IMatchScheduler
     {
-        private const int StatusOpen = 1;
-        private const int StatusLocked = 2;
-
         private readonly ApplicationDbContext _context;
         private readonly IMatchClosingService _matchClosingService;
         private readonly IMatchResultsProvider _resultsProvider;
         private readonly IHubContext<TournamentHub> _hub;
+        private readonly TimeProvider _clock;
 
         public MatchScheduler(
             ApplicationDbContext context,
             IMatchClosingService matchClosingService,
             IMatchResultsProvider resultsProvider,
-            IHubContext<TournamentHub> hub)
+            IHubContext<TournamentHub> hub,
+            TimeProvider clock)
         {
             _context = context;
             _matchClosingService = matchClosingService;
             _resultsProvider = resultsProvider;
             _hub = hub;
+            _clock = clock;
         }
 
         public async Task<int> LockDueMatchesAsync()
         {
-            var now = DateTime.UtcNow;
-            var due = await _context.Matches
-                .Where(m => m.StatusId == StatusOpen && m.DateTime <= now)
+            var now = _clock.GetUtcNow().UtcDateTime;
+            var horizon = now.AddMinutes(MatchRules.MaxCutoffMinutes);
+            var candidates = await _context.Matches
+                .Include(m => m.Group)
+                .Where(m => m.StatusId == MatchRules.Open && m.DateTime <= horizon)
                 .ToListAsync();
+            var due = candidates
+                .Where(m => !m.AcceptsPredictions(m.Group.PredictionCutoffMinutes, now))
+                .ToList();
 
             foreach (var match in due)
             {
-                match.StatusId = StatusLocked;
+                match.StatusId = MatchRules.Locked;
                 await _hub.Clients.Group(TournamentHub.GroupName(match.GroupId)).SendAsync("MatchLocked", match.Id);
             }
 
@@ -55,7 +60,7 @@ namespace CompeTournament.Backend.Helpers
         public async Task<int> AutoCloseWithResultsAsync()
         {
             var locked = await _context.Matches
-                .Where(m => m.StatusId == StatusLocked)
+                .Where(m => m.StatusId == MatchRules.Locked)
                 .Select(m => m.Id)
                 .ToListAsync();
 

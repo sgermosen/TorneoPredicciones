@@ -38,6 +38,9 @@
             AddMyFilters(ref modelBuilder);
             // modelBuilder.ApplyAllConfigurations();
             modelBuilder.ApplyConfiguration(new ApplicationUserConfig());
+            modelBuilder.ApplyConfiguration(new GroupConfig());
+            modelBuilder.ApplyConfiguration(new GroupUserConfig());
+            modelBuilder.ApplyConfiguration(new PredictionConfig());
             //registering the configurations for all the classes
             //  new ApplicationUserConfig(modelBuilder.Entity<ApplicationUser>());
             // new OwnerConfig(modelBuilder.Entity<Owner>());

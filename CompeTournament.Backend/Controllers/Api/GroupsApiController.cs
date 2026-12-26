@@ -17,12 +17,21 @@ namespace CompeTournament.Backend.Controllers.Api
         private readonly ApplicationDbContext _context;
         private readonly IJornadaRecapGenerator _recapGenerator;
         private readonly IUserHelper _userHelper;
+        private readonly IGroupAccessService _groupAccess;
+        private readonly TimeProvider _clock;
 
-        public GroupsApiController(ApplicationDbContext context, IJornadaRecapGenerator recapGenerator, IUserHelper userHelper)
+        public GroupsApiController(
+            ApplicationDbContext context,
+            IJornadaRecapGenerator recapGenerator,
+            IUserHelper userHelper,
+            IGroupAccessService groupAccess,
+            TimeProvider clock)
         {
             _context = context;
             _recapGenerator = recapGenerator;
             _userHelper = userHelper;
+            _groupAccess = groupAccess;
+            _clock = clock;
         }
 
         [HttpGet]
@@ -79,7 +88,8 @@ namespace CompeTournament.Backend.Controllers.Api
                 IsPublic = request.IsPublic ?? true,
                 CreditsEnabled = request.CreditsEnabled ?? false,
                 InitialCredits = Math.Max(0, request.InitialCredits ?? 0),
-                PredictionCost = Math.Max(0, request.PredictionCost ?? 0)
+                PredictionCost = Math.Max(0, request.PredictionCost ?? 0),
+                PredictionCutoffMinutes = Math.Clamp(request.PredictionCutoffMinutes ?? 0, 0, MatchRules.MaxCutoffMinutes)
             };
             _context.Groups.Add(group);
             await _context.SaveChangesAsync();
@@ -122,6 +132,11 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
+            if (!await _groupAccess.CanViewAsync(id, User))
+            {
+                return PrivateGroup();
+            }
+
             var matches = await _context.Matches
                 .Where(m => m.GroupId == id)
                 .Include(m => m.Local)
@@ -149,6 +164,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 .ToListAsync();
 
             var membership = group.GroupUsers.FirstOrDefault(gu => gu.ApplicationUserId == userId);
+            var now = _clock.GetUtcNow().UtcDateTime;
 
             var detail = new GroupDetailDto
             {
@@ -164,8 +180,9 @@ namespace CompeTournament.Backend.Controllers.Api
                 CreditsEnabled = group.CreditsEnabled,
                 MyCredits = membership?.Credits ?? 0,
                 PredictionCost = group.PredictionCost,
-                Matches = matches.Select(m => MapMatch(m, predictions.FirstOrDefault(p => p.MatchId == m.Id))).ToList(),
-                Standings = standings.Select(MapStanding).ToList(),
+                PredictionCutoffMinutes = group.PredictionCutoffMinutes,
+                Matches = matches.Select(m => m.ToDto(predictions.FirstOrDefault(p => p.MatchId == m.Id), group.PredictionCutoffMinutes, now)).ToList(),
+                Standings = standings.Select(t => t.ToDto()).ToList(),
                 Tournaments = tournaments.Select(t => new TournamentDto { Id = t.Id, Name = t.Name }).ToList()
             };
 
@@ -185,7 +202,7 @@ namespace CompeTournament.Backend.Controllers.Api
 
             if (!group.IsPublic)
             {
-                return StatusCode(403, new { message = "Este torneo es privado; necesitas una invitación." });
+                return PrivateGroup();
             }
 
             var alreadyRequested = await _context.GroupUsers
@@ -297,6 +314,11 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
+            if (!await _groupAccess.CanViewAsync(id, User))
+            {
+                return PrivateGroup();
+            }
+
             var leaderboard = await _context.GroupUsers
                 .Where(gu => gu.GroupId == id && gu.IsAccepted && !gu.IsBlocked)
                 .Include(gu => gu.ApplicationUser)
@@ -313,7 +335,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 .ToListAsync();
 
             var lastMatch = await _context.Matches
-                .Where(m => m.GroupId == id && m.StatusId == 3)
+                .Where(m => m.GroupId == id && m.StatusId == MatchRules.Finished)
                 .Include(m => m.Local)
                 .Include(m => m.Visitor)
                 .OrderByDescending(m => m.DateTime)
@@ -342,6 +364,11 @@ namespace CompeTournament.Backend.Controllers.Api
             if (!await _context.Groups.AnyAsync(g => g.Id == id))
             {
                 return NotFound();
+            }
+
+            if (!await _groupAccess.CanViewAsync(id, User))
+            {
+                return PrivateGroup();
             }
 
             var members = await _context.GroupUsers
@@ -695,7 +722,7 @@ namespace CompeTournament.Backend.Controllers.Api
             _context.Teams.Add(team);
             await _context.SaveChangesAsync();
 
-            return Ok(MapStanding(team));
+            return Ok(team.ToDto());
         }
 
         [HttpPost("{id:int}/matches")]
@@ -747,7 +774,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 LocalId = request.LocalId,
                 VisitorId = request.VisitorId,
                 DateTime = kickoff,
-                StatusId = 1,
+                StatusId = MatchRules.Open,
                 Active = true
             };
             _context.Matches.Add(match);
@@ -760,7 +787,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 .AsNoTracking()
                 .FirstAsync(m => m.Id == match.Id);
 
-            return Ok(MapMatch(created, null));
+            return Ok(created.ToDto(null, group.PredictionCutoffMinutes, _clock.GetUtcNow().UtcDateTime));
         }
 
         [HttpPost("{id:int}/members/{userId}/credits")]
@@ -856,6 +883,9 @@ namespace CompeTournament.Backend.Controllers.Api
             return Ok(history);
         }
 
+        private ObjectResult PrivateGroup() =>
+            StatusCode(403, new { message = "Este torneo es privado; necesitas una invitación." });
+
         private async Task GrantInitialCreditsIfNeededAsync(int groupId, string userId)
         {
             var group = await _context.Groups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == groupId);
@@ -904,58 +934,6 @@ namespace CompeTournament.Backend.Controllers.Api
                 IsAccepted = membership != null && membership.IsAccepted && !membership.IsBlocked,
                 IsPublic = group.IsPublic,
                 MyPoints = membership?.Points ?? 0
-            };
-        }
-
-        private static MatchDto MapMatch(Match match, Prediction prediction)
-        {
-            return new MatchDto
-            {
-                Id = match.Id,
-                DateTime = DateTime.SpecifyKind(match.DateTime, DateTimeKind.Utc),
-                GroupId = match.GroupId,
-                TournamentId = match.TournamentId,
-                LocalId = match.LocalId,
-                LocalName = match.Local?.Name,
-                LocalInitials = match.Local?.Initials,
-                LocalPictureUrl = match.Local?.PictureUrl,
-                VisitorId = match.VisitorId,
-                VisitorName = match.Visitor?.Name,
-                VisitorInitials = match.Visitor?.Initials,
-                VisitorPictureUrl = match.Visitor?.PictureUrl,
-                LocalPoints = match.LocalPoints,
-                VisitorPoints = match.VisitorPoints,
-                StatusId = match.StatusId,
-                StatusName = match.Status?.Name,
-                IsOpen = match.StatusId == 1,
-                MyPrediction = prediction == null ? null : new PredictionDto
-                {
-                    Id = prediction.Id,
-                    MatchId = prediction.MatchId,
-                    LocalPoints = prediction.LocalPoints,
-                    VisitorPoints = prediction.VisitorPoints,
-                    IsBanker = prediction.IsBanker,
-                    AdquiredPoints = prediction.AdquiredPoints
-                }
-            };
-        }
-
-        private static StandingDto MapStanding(Team team)
-        {
-            return new StandingDto
-            {
-                TeamId = team.Id,
-                Position = team.Position,
-                Name = team.Name,
-                Initials = team.Initials,
-                PictureUrl = team.PictureUrl,
-                MatchesPlayed = team.MatchesPlayed,
-                MatchesWon = team.MatchesWon,
-                MatchesTied = team.MatchesTied,
-                MatchesLost = team.MatchesLost,
-                FavorPoints = team.FavorPoints,
-                AgainstPoints = team.AgainstPoints,
-                CumulativePoints = team.CumulativePoints
             };
         }
     }

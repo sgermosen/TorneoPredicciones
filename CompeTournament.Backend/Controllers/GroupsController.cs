@@ -2,7 +2,7 @@
 using CompeTournament.Backend.Data.Entities;
 using CompeTournament.Backend.Helpers;
 using CompeTournament.Backend.Persistence.Contracts;
-using CompeTournament.Shared.Scoring;
+using CompeTournament.Shared.Tournaments;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -28,10 +28,14 @@ namespace CompeTournament.Backend.Controllers
         private readonly IMatchRepository _matchRepository;
         private readonly ApplicationDbContext _context;
         private readonly TimeZoneInfo _timeZone;
+        private readonly IGroupAccessService _groupAccess;
+        private readonly IPredictionService _predictionService;
+        private readonly TimeProvider _clock;
 
         public GroupsController(IGroupRepository groupRepo, ITournamentTypeRepository typeRepository
             , ILeagueRepository leagueRepo, ITeamRepository teamRepository, IMatchRepository matchRepository,
-            IMatchClosingService matchClosingService, ApplicationDbContext context, TimeZoneInfo timeZone)
+            IMatchClosingService matchClosingService, ApplicationDbContext context, TimeZoneInfo timeZone,
+            IGroupAccessService groupAccess, IPredictionService predictionService, TimeProvider clock)
         {
             _groupRepo = groupRepo;
             _typeRepository = typeRepository;
@@ -41,6 +45,9 @@ namespace CompeTournament.Backend.Controllers
             _matchClosingService = matchClosingService;
             _context = context;
             _timeZone = timeZone;
+            _groupAccess = groupAccess;
+            _predictionService = predictionService;
+            _clock = clock;
         }
 
         #region Prediction
@@ -53,14 +60,12 @@ namespace CompeTournament.Backend.Controllers
             }
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var isMember = await _context.GroupUsers
-                .AnyAsync(gu => gu.GroupId == match.GroupId && gu.ApplicationUserId == userId && gu.IsAccepted && !gu.IsBlocked);
-            if (!isMember)
+            if (await _groupAccess.GetActiveMemberAsync(match.GroupId, userId) == null)
             {
                 return Forbid();
             }
 
-            if (match.StatusId != 1)
+            if (!match.AcceptsPredictions(match.Group.PredictionCutoffMinutes, _clock.GetUtcNow().UtcDateTime))
             {
                 TempData["Message"] = "Este partido ya no admite predicciones.";
                 return RedirectToAction(nameof(Details), new { id = match.GroupId });
@@ -85,55 +90,25 @@ namespace CompeTournament.Backend.Controllers
             }
 
             ViewData["Match"] = match;
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var isMember = await _context.GroupUsers
-                .AnyAsync(gu => gu.GroupId == match.GroupId && gu.ApplicationUserId == userId && gu.IsAccepted && !gu.IsBlocked);
-            if (!isMember)
-            {
-                ModelState.AddModelError(string.Empty, "Solo los miembros aprobados del torneo pueden predecir.");
-            }
-
-            if (match.StatusId != 1)
-            {
-                ModelState.AddModelError(string.Empty, "Este partido ya no admite predicciones.");
-            }
 
             if (model.LocalPoints == null || model.VisitorPoints == null || model.LocalPoints < 0 || model.VisitorPoints < 0)
             {
                 ModelState.AddModelError(string.Empty, "Escribe el marcador de los dos equipos.");
+                return View(model);
             }
 
-            if (!this.ModelState.IsValid)
+            var result = await _predictionService.SaveAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), new PredictionRequest
             {
-                return this.View(model);
-            }
+                MatchId = model.MatchId,
+                LocalPoints = model.LocalPoints.Value,
+                VisitorPoints = model.VisitorPoints.Value,
+                IsBanker = model.IsBanker
+            });
 
-            var existing = await _context.Predictions
-                .FirstOrDefaultAsync(p => p.MatchId == model.MatchId && p.CreatedBy == userId);
-            if (existing == null)
+            if (!result.Succeeded)
             {
-                model.AdquiredPoints = 0;
-                model.Id = 0;
-                await _matchRepository.AddPrediction(model);
-            }
-            else
-            {
-                existing.LocalPoints = model.LocalPoints;
-                existing.VisitorPoints = model.VisitorPoints;
-                existing.IsBanker = model.IsBanker;
-                await _context.SaveChangesAsync();
-            }
-
-            if (model.IsBanker)
-            {
-                var others = await _context.Predictions
-                    .Where(p => p.CreatedBy == userId && p.MatchId != model.MatchId && p.Match.GroupId == match.GroupId && p.Match.StatusId == 1 && p.IsBanker)
-                    .ToListAsync();
-                foreach (var other in others)
-                {
-                    other.IsBanker = false;
-                }
-                await _context.SaveChangesAsync();
+                ModelState.AddModelError(string.Empty, result.Message);
+                return View(model);
             }
 
             TempData["Message"] = "Tu predicción quedó guardada.";
@@ -144,8 +119,14 @@ namespace CompeTournament.Backend.Controllers
         #region Group
         public async Task<IActionResult> Index()
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var groups = _groupRepo.GetWithType();
-            return View(groups);
+            if (!User.IsInRole("Admin"))
+            {
+                groups = groups.Where(g => g.IsPublic || g.GroupUsers.Any(gu => gu.ApplicationUserId == userId && !gu.IsBlocked));
+            }
+
+            return View(await groups.ToListAsync());
         }
 
         [HttpPost]
@@ -155,6 +136,11 @@ namespace CompeTournament.Backend.Controllers
             if (!await _context.Groups.AnyAsync(g => g.Id == id))
             {
                 return NotFound();
+            }
+
+            if (!await _groupAccess.CanViewAsync(id, User))
+            {
+                return Forbid();
             }
 
             var alreadyRequested = await _context.GroupUsers.AnyAsync(gu => gu.GroupId == id && gu.ApplicationUserId == userId);
@@ -237,6 +223,11 @@ namespace CompeTournament.Backend.Controllers
                 return NotFound();
             }
 
+            if (!await _groupAccess.CanViewAsync(id, User))
+            {
+                return Forbid();
+            }
+
             return View(model);
         }
 
@@ -271,6 +262,7 @@ namespace CompeTournament.Backend.Controllers
                 }
 
                 model.Active = true;
+                model.PredictionCutoffMinutes = Math.Clamp(model.PredictionCutoffMinutes, 0, MatchRules.MaxCutoffMinutes);
                 await _groupRepo.CreateAsync(model);
                 await _groupRepo.JoinRequest(new GroupUser
                 {
@@ -295,6 +287,11 @@ namespace CompeTournament.Backend.Controllers
             if (model == null)
             {
                 return NotFound();
+            }
+
+            if (!await _groupAccess.CanViewAsync(model.GroupId, User))
+            {
+                return Forbid();
             }
 
             return View(model);
@@ -462,7 +459,7 @@ namespace CompeTournament.Backend.Controllers
             if (this.ModelState.IsValid)
             {
                 model.Id = 0;
-                model.StatusId = 1;
+                model.StatusId = MatchRules.Open;
                 model.Active = true;
                 model.DateTime = kickoffUtc;
                 if (string.IsNullOrWhiteSpace(model.Name))

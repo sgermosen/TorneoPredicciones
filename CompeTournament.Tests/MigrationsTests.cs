@@ -64,6 +64,41 @@ namespace CompeTournament.Tests
         }
 
         [Fact]
+        public async Task Migrate_merges_duplicated_memberships_and_predictions()
+        {
+            using (var context = CreateContext())
+            {
+                await context.GetService<IMigrator>().MigrateAsync("Initial");
+                foreach (var sql in new[]
+                {
+                    "INSERT INTO Users (Id, Name, Lastname, EmailConfirmed, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount) VALUES ('u1', 'Ana', 'Pérez', 1, 0, 0, 0, 0)",
+                    "INSERT INTO TournamentTypes (Id, Name, Active) VALUES (1, 'Por marcador', 1)",
+                    "INSERT INTO Statuses (Id, Name, Active) VALUES (1, 'Pendiente de iniciar', 1)",
+                    "INSERT INTO Groups (Id, Name, Active, Deleted, IsPublic, CreditsEnabled, InitialCredits, PredictionCost, InviteCode, TournamentTypeId) VALUES (1, 'Uno', 1, 0, 1, 1, 0, 0, 'CODIGO', 1), (2, 'Dos', 1, 0, 1, 1, 0, 0, 'CODIGO', 1)",
+                    "INSERT INTO GroupUsers (Id, Active, Deleted, GroupId, ApplicationUserId, IsAccepted, IsBlocked, Points, Credits) VALUES (1, 1, 0, 1, 'u1', 1, 0, 3, 10), (2, 1, 0, 1, 'u1', 1, 0, 0, 0)",
+                    "INSERT INTO CreditTransactions (Id, Active, Deleted, GroupUserId, Amount, BalanceAfter) VALUES (1, 1, 0, 1, 5, 5), (2, 1, 0, 2, 5, 5)",
+                    "INSERT INTO Leagues (Id, Name, Active, Deleted, GroupId) VALUES (1, 'Liga', 1, 0, 1)",
+                    "INSERT INTO Teams (Id, Name, Active, Deleted, LeagueId) VALUES (1, 'A', 1, 0, 1), (2, 'B', 1, 0, 1)",
+                    "INSERT INTO Matches (Id, Active, Deleted, DateTime, LocalId, VisitorId, StatusId, GroupId) VALUES (1, 1, 0, '2026-12-26 00:00:00', 1, 2, 1, 1)",
+                    "INSERT INTO Predictions (Id, Active, Deleted, CreatedBy, MatchId, LocalPoints, VisitorPoints, IsBanker, AdquiredPoints) VALUES (1, 1, 0, 'u1', 1, 0, 0, 0, 0), (2, 1, 0, 'u1', 1, 2, 1, 0, 0)"
+                })
+                {
+                    await context.Database.ExecuteSqlRawAsync(sql);
+                }
+            }
+
+            using (var context = CreateContext())
+            {
+                await Migrate(context);
+
+                Assert.Equal(1, (await context.GroupUsers.SingleAsync()).Id);
+                Assert.Equal(2, (await context.Predictions.SingleAsync()).LocalPoints);
+                Assert.Equal("CODIGO", (await context.Groups.FirstAsync(g => g.Id == 1)).InviteCode);
+                Assert.Null((await context.Groups.FirstAsync(g => g.Id == 2)).InviteCode);
+            }
+        }
+
+        [Fact]
         public async Task Dates_are_read_back_as_utc()
         {
             var kickoff = new DateTime(2026, 12, 26, 18, 0, 0, DateTimeKind.Utc);
