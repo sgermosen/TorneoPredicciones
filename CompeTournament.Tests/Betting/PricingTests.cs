@@ -101,45 +101,12 @@ namespace CompeTournament.Tests.Betting
             Assert.True(power[2] < proportional[2]);
         }
 
-        [Fact]
-        public void CashOut_FollowsTheCurrentPrice()
-        {
-            var better = CashOut.Value(100, new[] { 1 }, new[] { Leg(3m, 1.5m) }, 5m, 100000);
-            var worse = CashOut.Value(100, new[] { 1 }, new[] { Leg(3m, 6m) }, 5m, 100000);
-
-            Assert.Equal(190, better);
-            Assert.Equal(47, worse);
-        }
-
-        [Fact]
-        public void CashOut_IsNotAvailableWithASuspendedLeg()
-        {
-            var suspended = new CashOutLeg { PlacedOdds = 2m, CurrentOdds = null, Outcome = LegOutcome.Open };
-            Assert.Null(CashOut.Value(100, new[] { 2 }, new[] { Leg(2m, 2m), suspended }, 5m, 100000));
-        }
-
-        [Fact]
-        public void CashOut_CountsTheLegsAlreadyDecided()
-        {
-            var won = new CashOutLeg { PlacedOdds = 2m, Outcome = LegOutcome.Won };
-            var lost = new CashOutLeg { PlacedOdds = 2m, Outcome = LegOutcome.Lost };
-
-            Assert.Equal(200, CashOut.Value(100, new[] { 2 }, new[] { won, Leg(2m, 2m) }, 0m, 100000));
-            Assert.Equal(0, CashOut.Value(100, new[] { 2 }, new[] { lost, Leg(2m, 2m) }, 0m, 100000));
-            Assert.Equal(150, CashOut.Value(100, new[] { 2 }, new[] { won, Leg(2m, 2m) }, 0m, 150));
-        }
-
         private static ScoreGrid Football(double home, double away)
         {
             return ScoreGrid.Create(
                 ScoreModel.Build(ScoreDistribution.Poisson, home, 0),
                 ScoreModel.Build(ScoreDistribution.Poisson, away, 0),
                 true);
-        }
-
-        private static CashOutLeg Leg(decimal placed, decimal current)
-        {
-            return new CashOutLeg { PlacedOdds = placed, CurrentOdds = current, Outcome = LegOutcome.Open };
         }
     }
 }

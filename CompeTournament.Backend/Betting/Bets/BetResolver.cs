@@ -22,8 +22,6 @@ namespace CompeTournament.Backend.Betting.Bets
 
     public static class BetResolver
     {
-        public const int InsuranceMinLegs = 4;
-
         public static BetResolution Resolve(Bet bet)
         {
             var legs = bet.Legs.OrderBy(l => l.Order).ToList();

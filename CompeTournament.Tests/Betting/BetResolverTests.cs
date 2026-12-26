@@ -133,6 +133,45 @@ namespace CompeTournament.Tests.Betting
             Assert.Equal(400, BetResolver.Resolve(bet).Payout);
         }
 
+        [Fact]
+        public void Cash_out_follows_the_current_chance()
+        {
+            var bet = Combo(100, (3m, LegStatus.Open));
+            Assert.Equal(2m, BetResolver.CashOutUnits(bet, Chances((0, 2m / 3m)))!.Value, 6);
+            Assert.Equal(0.5m, BetResolver.CashOutUnits(bet, Chances((0, 1m / 6m)))!.Value, 6);
+        }
+
+        [Fact]
+        public void Cash_out_counts_the_legs_already_decided()
+        {
+            var alive = Combo(100, (2m, LegStatus.Won), (4m, LegStatus.Open), (3m, LegStatus.Void));
+            Assert.Equal(4m, BetResolver.CashOutUnits(alive, Chances((1, 0.5m))));
+
+            var fallen = Combo(100, (2m, LegStatus.Lost), (4m, LegStatus.Open));
+            Assert.Equal(0m, BetResolver.CashOutUnits(fallen, Chances((1, 0.5m))));
+        }
+
+        [Fact]
+        public void Cash_out_of_a_system_adds_the_value_of_its_lines()
+        {
+            var bet = Combo(100, (2m, LegStatus.Won), (2m, LegStatus.Lost), (2m, LegStatus.Open));
+            bet.Kind = BetKind.System;
+            bet.Folds = "2";
+            bet.Lines = 3;
+            Assert.Equal(2m, BetResolver.CashOutUnits(bet, Chances((2, 0.5m))));
+        }
+
+        [Fact]
+        public void Chained_bets_have_no_cash_out()
+        {
+            var bet = Combo(100, (2m, LegStatus.Won), (2m, LegStatus.Open));
+            bet.Kind = BetKind.Conditional;
+            Assert.Null(BetResolver.CashOutUnits(bet, Chances((1, 0.5m))));
+        }
+
+        private static Dictionary<int, decimal> Chances(params (int Selection, decimal Chance)[] chances) =>
+            chances.ToDictionary(c => c.Selection, c => c.Chance);
+
         private static Bet Combo(long stake, params (decimal Odds, LegStatus Status)[] legs)
         {
             return new Bet
