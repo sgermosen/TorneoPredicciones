@@ -7,6 +7,7 @@ namespace CompeTournament.Backend.Helpers
     using CompeTournament.Shared.Live;
     using CompeTournament.Shared.Scoring;
     using CompeTournament.Shared.Tournaments;
+    using CompeTournament.Shared.Wallets;
     using Microsoft.AspNetCore.SignalR;
     using Microsoft.EntityFrameworkCore;
     using System;
@@ -18,30 +19,56 @@ namespace CompeTournament.Backend.Helpers
     {
         private readonly ApplicationDbContext _context;
         private readonly IGroupCreditsService _credits;
+        private readonly ITransactionRunner _transactions;
         private readonly INotificationService _notificationService;
         private readonly IHubContext<TournamentHub> _hub;
 
         public MatchClosingService(
             ApplicationDbContext context,
             IGroupCreditsService credits,
+            ITransactionRunner transactions,
             INotificationService notificationService,
             IHubContext<TournamentHub> hub)
         {
             _context = context;
             _credits = credits;
+            _transactions = transactions;
             _notificationService = notificationService;
             _hub = hub;
         }
 
         public async Task<bool> CloseMatchAsync(int matchId, int localPoints, int visitorPoints)
         {
-            var match = await _context.Matches.FirstOrDefaultAsync(m => m.Id == matchId);
-            if (match == null || match.StatusId == MatchRules.Finished)
+            var earned = new Dictionary<string, int>();
+            var closed = await _transactions.RunAsync(() => CloseAsync(matchId, localPoints, visitorPoints, earned));
+            if (!closed.Succeeded)
             {
                 return false;
             }
 
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            var match = await _context.Matches.AsNoTracking()
+                .Include(m => m.Local)
+                .Include(m => m.Visitor)
+                .FirstAsync(m => m.Id == matchId);
+
+            foreach (var players in earned.GroupBy(e => e.Value, e => $"userId:{e.Key}"))
+            {
+                await _notificationService.NotifyAsync(players.ToList(), ResultMessage(match, players.Key));
+            }
+
+            await BroadcastAsync(match.GroupId, match.Id, localPoints, visitorPoints);
+            return true;
+        }
+
+        private async Task<ServiceResult> CloseAsync(int matchId, int localPoints, int visitorPoints, Dictionary<string, int> earned)
+        {
+            earned.Clear();
+
+            var match = await _context.Matches.FirstOrDefaultAsync(m => m.Id == matchId);
+            if (match == null || match.StatusId == MatchRules.Finished)
+            {
+                return ServiceResult.Fail(ServiceError.Conflict, "El partido ya está cerrado.");
+            }
 
             var group = await _context.Groups.FirstOrDefaultAsync(g => g.Id == match.GroupId);
 
@@ -102,10 +129,6 @@ namespace CompeTournament.Backend.Helpers
                 position++;
             }
 
-            var noPoints = new List<string>();
-            var onePoint = new List<string>();
-            var threePoints = new List<string>();
-
             var predictions = await _context.Predictions.Where(p => p.MatchId == match.Id).ToListAsync();
             foreach (var prediction in predictions)
             {
@@ -113,20 +136,8 @@ namespace CompeTournament.Backend.Helpers
                     localPoints, visitorPoints,
                     prediction.LocalPoints ?? 0, prediction.VisitorPoints ?? 0);
 
-                if (basePoints == PredictionScoring.ExactPoints)
-                {
-                    threePoints.Add($"userId:{prediction.CreatedBy}");
-                }
-                else if (basePoints == PredictionScoring.OutcomePoints)
-                {
-                    onePoint.Add($"userId:{prediction.CreatedBy}");
-                }
-                else
-                {
-                    noPoints.Add($"userId:{prediction.CreatedBy}");
-                }
-
                 var points = prediction.IsBanker ? basePoints * 2 : basePoints;
+                earned[prediction.CreatedBy] = points;
 
                 if (points != 0)
                 {
@@ -153,6 +164,14 @@ namespace CompeTournament.Backend.Helpers
                             });
                         }
 
+                        await _credits.PostAsync(match.GroupId, prediction.CreatedBy, new WalletMovement
+                        {
+                            Amount = points,
+                            Reason = WalletReasons.Earned,
+                            Reference = $"match:{match.Id}",
+                            Key = $"match:{match.Id}:points:{prediction.CreatedBy}"
+                        }, WalletKind.GroupPoints);
+
                         _context.Entry(userGroup).State = EntityState.Modified;
                     }
 
@@ -161,23 +180,18 @@ namespace CompeTournament.Backend.Helpers
             }
 
             await _context.SaveChangesAsync();
-
-            await NotifyAsync(threePoints, "Has ganado 3 puntos, felicidades!");
-            await NotifyAsync(onePoint, "Has ganado 1 punto, felicidades!");
-            await NotifyAsync(noPoints, "El partido termino, esta vez no sumaste puntos.");
-
-            await transaction.CommitAsync();
-
-            await BroadcastAsync(match.GroupId, match.Id, localPoints, visitorPoints);
-            return true;
+            return ServiceResult.Ok();
         }
 
-        private async Task NotifyAsync(List<string> tags, string message)
+        private static string ResultMessage(Match match, int points)
         {
-            if (tags.Count > 0)
+            var score = $"{match.Local?.Name} {match.LocalPoints} - {match.VisitorPoints} {match.Visitor?.Name}";
+            return points switch
             {
-                await _notificationService.NotifyAsync(tags, message);
-            }
+                0 => $"{score}. Esta vez no sumaste puntos.",
+                1 => $"{score}. Sumaste 1 punto.",
+                _ => $"{score}. Sumaste {points} puntos."
+            };
         }
 
         private async Task BroadcastAsync(int groupId, int matchId, int localPoints, int visitorPoints)

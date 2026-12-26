@@ -54,6 +54,37 @@ namespace CompeTournament.Backend.Controllers.Api
             return Ok(groups);
         }
 
+        [HttpGet("points")]
+        public async Task<ActionResult<List<WalletDto>>> Points()
+        {
+            var userId = CurrentUserId;
+            var wallets = await _context.GroupUsers
+                .Where(gu => gu.ApplicationUserId == userId && gu.IsAccepted && !gu.IsBlocked && gu.Group.ArchivedAt == null)
+                .OrderBy(gu => gu.Group.Name)
+                .Select(gu => new WalletDto
+                {
+                    Kind = WalletKind.GroupPoints,
+                    ScopeId = gu.GroupId,
+                    Name = gu.Group.Name,
+                    Balance = _context.Wallets
+                        .Where(w => w.Kind == WalletKind.GroupPoints && w.ScopeId == gu.GroupId && w.ApplicationUserId == userId)
+                        .Select(w => w.Balance)
+                        .FirstOrDefault()
+                })
+                .ToListAsync();
+
+            wallets.Insert(0, new WalletDto
+            {
+                Kind = WalletKind.Points,
+                Name = "Mis puntos",
+                Balance = await _context.Wallets
+                    .Where(w => w.Kind == WalletKind.Points && w.ApplicationUserId == userId)
+                    .Select(w => w.Balance)
+                    .FirstOrDefaultAsync()
+            });
+            return Ok(wallets);
+        }
+
         [HttpGet("entries")]
         public async Task<ActionResult<PagedResult<WalletEntryDto>>> Entries(WalletKind kind = WalletKind.Personal, int scopeId = 0, int page = 1, int pageSize = 30)
         {

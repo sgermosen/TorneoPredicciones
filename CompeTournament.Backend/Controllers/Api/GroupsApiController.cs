@@ -197,6 +197,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 IsPublic = group.IsPublic,
                 CreditsEnabled = group.CreditsEnabled,
                 MyCredits = await _credits.GetBalanceAsync(id, userId),
+                MyPrizePoints = await _credits.GetBalanceAsync(id, userId, WalletKind.GroupPoints),
                 PredictionCost = group.PredictionCost,
                 PredictionCutoffMinutes = group.PredictionCutoffMinutes,
                 Matches = matches.Select(m => m.ToDto(predictions.FirstOrDefault(p => p.MatchId == m.Id), group.PredictionCutoffMinutes, now)).ToList(),
@@ -431,6 +432,7 @@ namespace CompeTournament.Backend.Controllers.Api
             }
 
             var balances = await _credits.GetBalancesAsync(id);
+            var points = await _credits.GetBalancesAsync(id, WalletKind.GroupPoints);
 
             return Ok(group.GroupUsers
                 .OrderByDescending(gu => gu.IsAccepted && !gu.IsBlocked)
@@ -441,6 +443,7 @@ namespace CompeTournament.Backend.Controllers.Api
                     FullName = gu.ApplicationUser != null ? gu.ApplicationUser.FullName : null,
                     Points = gu.Points,
                     Credits = balances.GetValueOrDefault(gu.ApplicationUserId),
+                    PrizePoints = points.GetValueOrDefault(gu.ApplicationUserId),
                     Role = gu.Role,
                     IsAccepted = gu.IsAccepted,
                     IsBlocked = gu.IsBlocked
@@ -879,6 +882,39 @@ namespace CompeTournament.Backend.Controllers.Api
                 IsAccepted = member.IsAccepted,
                 IsBlocked = member.IsBlocked
             });
+        }
+
+        [HttpPost("{id:int}/members/{userId}/points")]
+        public async Task<IActionResult> AdjustPoints(int id, string userId, AdjustPointsRequest request)
+        {
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
+            {
+                return StatusCode(403, new { message = "No gestionas este torneo." });
+            }
+
+            var member = await _context.GroupUsers.AsNoTracking()
+                .Include(gu => gu.ApplicationUser)
+                .FirstOrDefaultAsync(gu => gu.GroupId == id && gu.ApplicationUserId == userId && gu.IsAccepted && !gu.IsBlocked);
+            if (member == null)
+            {
+                return NotFound(new { message = "La persona no es miembro de este torneo." });
+            }
+
+            var result = await _credits.PostAsync(id, userId, new WalletMovement
+            {
+                Amount = request.Amount,
+                Reason = WalletReasons.AdminAdjustment,
+                Description = request.Reason.Trim(),
+                Reference = $"group:{id}"
+            }, WalletKind.GroupPoints);
+            if (!result.Succeeded)
+            {
+                return BadRequest(new { message = "La persona no tiene suficientes puntos para ese ajuste." });
+            }
+
+            _log.Add(id, $"Ajustó {request.Amount:+#,0;-#,0} puntos a {member.ApplicationUser?.FullName}: {request.Reason.Trim()}");
+            await _context.SaveChangesAsync();
+            return NoContent();
         }
 
         [HttpGet("{id:int}/credits/history")]

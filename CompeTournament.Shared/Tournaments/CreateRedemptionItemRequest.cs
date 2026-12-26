@@ -11,7 +11,7 @@ namespace CompeTournament.Shared.Tournaments
         [StringLength(300)]
         public string Description { get; set; }
 
-        public int CostCredits { get; set; }
+        public int CostPoints { get; set; }
 
         public int? Stock { get; set; }
 

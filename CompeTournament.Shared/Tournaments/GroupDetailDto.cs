@@ -37,6 +37,8 @@ namespace CompeTournament.Shared.Tournaments
 
         public long MyCredits { get; set; }
 
+        public long MyPrizePoints { get; set; }
+
         public int PredictionCost { get; set; }
 
         public int PredictionCutoffMinutes { get; set; }

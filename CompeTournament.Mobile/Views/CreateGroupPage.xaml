@@ -53,7 +53,7 @@
                         <Entry Style="{StaticResource Field}" Keyboard="Numeric" Placeholder="Fichas iniciales por miembro" Text="{Binding InitialCredits}" />
                         <Entry Style="{StaticResource Field}" Keyboard="Numeric" Placeholder="Costo por predicción (0 = gratis)" Text="{Binding PredictionCost}" />
                         <Label Style="{StaticResource Muted}" FontSize="11"
-                               Text="Las fichas no son dinero: no se cambian por efectivo, solo se canjean por premios." />
+                               Text="Las fichas solo sirven para jugar: no son dinero ni se cambian por premios." />
                     </VerticalStackLayout>
 
                     <Label Text="{Binding ErrorMessage}"

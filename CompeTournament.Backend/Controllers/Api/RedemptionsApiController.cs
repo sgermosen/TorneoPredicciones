@@ -6,6 +6,7 @@ namespace CompeTournament.Backend.Controllers.Api
     using CompeTournament.Backend.Helpers;
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Tournaments;
+    using CompeTournament.Shared.Wallets;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.EntityFrameworkCore;
     using System.Collections.Generic;
@@ -79,19 +80,14 @@ namespace CompeTournament.Backend.Controllers.Api
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
 
-            if (!group.CreditsEnabled)
-            {
-                return BadRequest(new { message = "Este torneo no tiene fichas activadas." });
-            }
-
             if (string.IsNullOrWhiteSpace(request.Name))
             {
                 return BadRequest(new { message = "Escribe el nombre del premio." });
             }
 
-            if (request.CostCredits <= 0)
+            if (request.CostPoints <= 0)
             {
-                return BadRequest(new { message = "El costo en fichas debe ser mayor que cero." });
+                return BadRequest(new { message = "El costo en puntos debe ser mayor que cero." });
             }
 
             if (request.Stock.HasValue && request.Stock.Value < 0)
@@ -104,7 +100,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 GroupId = groupId,
                 Name = request.Name.Trim(),
                 Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
-                CostCredits = request.CostCredits,
+                CostPoints = request.CostPoints,
                 Stock = request.Stock,
                 IsDigital = request.IsDigital,
                 Active = true
@@ -150,11 +146,6 @@ namespace CompeTournament.Backend.Controllers.Api
             if (group == null)
             {
                 return NotFound();
-            }
-
-            if (!group.CreditsEnabled)
-            {
-                return BadRequest(new { message = "Este torneo no tiene fichas activadas." });
             }
 
             var member = await _context.GroupUsers.AsNoTracking()
@@ -334,7 +325,7 @@ namespace CompeTournament.Backend.Controllers.Api
             {
                 GroupUserId = member.Id,
                 RedemptionItemId = item.Id,
-                CostCredits = item.CostCredits,
+                CostPoints = item.CostPoints,
                 Status = "Requested",
                 DeliveryInfo = string.IsNullOrWhiteSpace(request.DeliveryInfo) ? null : request.DeliveryInfo.Trim()
             };
@@ -343,15 +334,15 @@ namespace CompeTournament.Backend.Controllers.Api
 
             var payment = await _credits.PostAsync(groupId, member.ApplicationUserId, new WalletMovement
             {
-                Amount = -item.CostCredits,
+                Amount = -item.CostPoints,
                 Reason = WalletReasons.Redeemed,
                 Description = item.Name,
                 Reference = $"redemption:{redemption.Id}",
                 Key = $"redemption:{redemption.Id}:payment"
-            });
+            }, WalletKind.GroupPoints);
             if (!payment.Succeeded)
             {
-                return ServiceResult<RedemptionDto>.Fail(ServiceError.Invalid, "No tienes suficientes fichas para canjear este premio.");
+                return ServiceResult<RedemptionDto>.Fail(ServiceError.Invalid, "No tienes suficientes puntos para canjear este premio.");
             }
 
             return ServiceResult<RedemptionDto>.Ok(MapRedemption(redemption, item, member.ApplicationUserId, member.ApplicationUser?.FullName));
@@ -376,12 +367,12 @@ namespace CompeTournament.Backend.Controllers.Api
 
             return await _credits.PostAsync(groupId, redemption.GroupUser.ApplicationUserId, new WalletMovement
             {
-                Amount = redemption.CostCredits,
+                Amount = redemption.CostPoints,
                 Reason = WalletReasons.Refund,
                 Description = redemption.RedemptionItem.Name,
                 Reference = $"redemption:{redemption.Id}",
                 Key = $"redemption:{redemption.Id}:refund"
-            });
+            }, WalletKind.GroupPoints);
         }
 
         private static RedemptionItemDto MapItem(RedemptionItem item)
@@ -391,7 +382,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 Id = item.Id,
                 Name = item.Name,
                 Description = item.Description,
-                CostCredits = item.CostCredits,
+                CostPoints = item.CostPoints,
                 Stock = item.Stock,
                 IsDigital = item.IsDigital,
                 Active = item.Active
@@ -406,7 +397,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 RedemptionItemId = redemption.RedemptionItemId,
                 ItemName = item?.Name,
                 IsDigital = item != null && item.IsDigital,
-                CostCredits = redemption.CostCredits,
+                CostPoints = redemption.CostPoints,
                 Status = redemption.Status,
                 DeliveryInfo = redemption.DeliveryInfo,
                 DeliveryReference = redemption.DeliveryReference,

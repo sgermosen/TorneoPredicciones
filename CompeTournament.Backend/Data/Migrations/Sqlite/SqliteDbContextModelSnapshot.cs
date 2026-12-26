@@ -1050,7 +1050,7 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.Property<bool>("Active")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CostCredits")
+                    b.Property<int>("CostPoints")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("CreatedAt")
@@ -1108,7 +1108,7 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.Property<bool>("Active")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CostCredits")
+                    b.Property<int>("CostPoints")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("CreatedAt")

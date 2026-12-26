@@ -144,7 +144,7 @@
             var group = new Group
             {
                 Name = "Peña Demo (fichas)",
-                Requirements = "Prueba las fichas: predice, gana fichas y canjéalas por premios. Las fichas no son dinero.",
+                Requirements = "Usa las fichas para jugar y canjea los puntos de tus aciertos por premios. Ni las fichas ni los puntos son dinero.",
                 InviteCode = "FICHAS2026",
                 Active = true,
                 IsPublic = true,
@@ -178,7 +178,7 @@
             {
                 Name = "Camiseta de la peña",
                 Description = "Camiseta oficial para el campeón de la jornada.",
-                CostCredits = 60,
+                CostPoints = 60,
                 Stock = 5,
                 IsDigital = false,
                 Active = true,
@@ -188,7 +188,7 @@
             {
                 Name = "Fondo de pantalla exclusivo",
                 Description = "Arte digital descargable de la peña.",
-                CostCredits = 20,
+                CostPoints = 20,
                 Stock = null,
                 IsDigital = true,
                 Active = true,

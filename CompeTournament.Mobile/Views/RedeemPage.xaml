@@ -27,10 +27,10 @@
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Style="{StaticResource Muted}" Text="Tus fichas" />
-                    <Label Style="{StaticResource Score}" HorizontalOptions="Start" Text="{Binding MyCredits}" />
+                    <Label Style="{StaticResource Muted}" Text="Tus puntos" />
+                    <Label Style="{StaticResource Score}" HorizontalOptions="Start" Text="{Binding MyPoints}" />
                     <Label Style="{StaticResource Muted}" FontSize="11"
-                           Text="Las fichas no son dinero: no se cambian por efectivo, solo se canjean por premios." />
+                           Text="Los puntos se ganan acertando y solo se canjean por los premios del grupo. No son dinero." />
                 </VerticalStackLayout>
             </Border>
 
@@ -61,7 +61,7 @@
                                     </Label.Triggers>
                                 </Label>
                                 <Label Grid.Row="0" Grid.Column="1" Style="{StaticResource Body}" FontAttributes="Bold"
-                                       TextColor="{StaticResource Accent}" Text="{Binding CostCredits, StringFormat='{0} fichas'}" />
+                                       TextColor="{StaticResource Accent}" Text="{Binding CostPoints, StringFormat='{0} puntos'}" />
                                 <Button Grid.Row="2" Grid.Column="1" Text="Canjear"
                                         HeightRequest="36" Padding="16,0" FontSize="13"
                                         BackgroundColor="{StaticResource Accent}" TextColor="{StaticResource Ink}" CornerRadius="12"
@@ -89,10 +89,10 @@
                                             <Setter Property="Text" Value="Entregado" />
                                         </DataTrigger>
                                         <DataTrigger TargetType="Label" Binding="{Binding Status}" Value="Rejected">
-                                            <Setter Property="Text" Value="Rechazado (fichas devueltas)" />
+                                            <Setter Property="Text" Value="Rechazado (puntos devueltos)" />
                                         </DataTrigger>
                                         <DataTrigger TargetType="Label" Binding="{Binding Status}" Value="Cancelled">
-                                            <Setter Property="Text" Value="Cancelado (fichas devueltas)" />
+                                            <Setter Property="Text" Value="Cancelado (puntos devueltos)" />
                                         </DataTrigger>
                                     </Label.Triggers>
                                 </Label>
@@ -100,7 +100,7 @@
                                        Text="{Binding DeliveryReference, StringFormat='Entrega: {0}'}"
                                        IsVisible="{Binding DeliveryReference, Converter={StaticResource NotEmpty}}" />
                                 <Label Grid.Row="0" Grid.Column="1" Style="{StaticResource Muted}"
-                                       Text="{Binding CostCredits, StringFormat='{0} fichas'}" />
+                                       Text="{Binding CostPoints, StringFormat='{0} puntos'}" />
                                 <Button Grid.Row="1" Grid.RowSpan="2" Grid.Column="1" Text="Cancelar"
                                         HeightRequest="34" Padding="14,0" FontSize="12"
                                         BackgroundColor="{StaticResource Loss}" TextColor="{StaticResource LightBase}" CornerRadius="12"

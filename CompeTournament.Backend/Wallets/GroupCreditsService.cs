@@ -22,26 +22,26 @@ namespace CompeTournament.Backend.Wallets
             _transactions = transactions;
         }
 
-        public Task<long> GetBalanceAsync(int groupId, string userId)
+        public Task<long> GetBalanceAsync(int groupId, string userId, WalletKind kind = WalletKind.Group)
         {
             return _context.Wallets
-                .Where(w => w.Kind == WalletKind.Group && w.ScopeId == groupId && w.ApplicationUserId == userId)
+                .Where(w => w.Kind == kind && w.ScopeId == groupId && w.ApplicationUserId == userId)
                 .Select(w => w.Balance)
                 .FirstOrDefaultAsync();
         }
 
-        public Task<Dictionary<string, long>> GetBalancesAsync(int groupId)
+        public Task<Dictionary<string, long>> GetBalancesAsync(int groupId, WalletKind kind = WalletKind.Group)
         {
             return _context.Wallets
-                .Where(w => w.Kind == WalletKind.Group && w.ScopeId == groupId)
+                .Where(w => w.Kind == kind && w.ScopeId == groupId)
                 .ToDictionaryAsync(w => w.ApplicationUserId, w => w.Balance);
         }
 
-        public Task<ServiceResult<WalletEntry>> PostAsync(int groupId, string userId, WalletMovement movement)
+        public Task<ServiceResult<WalletEntry>> PostAsync(int groupId, string userId, WalletMovement movement, WalletKind kind = WalletKind.Group)
         {
             return _transactions.RunAsync(async () =>
             {
-                var wallet = await _wallets.GetAsync(userId, WalletKind.Group, groupId);
+                var wallet = await _wallets.GetAsync(userId, kind, groupId);
                 return await _wallets.PostAsync(wallet, movement);
             });
         }

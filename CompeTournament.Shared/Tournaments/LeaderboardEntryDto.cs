@@ -12,6 +12,8 @@ namespace CompeTournament.Shared.Tournaments
 
         public long Credits { get; set; }
 
+        public long PrizePoints { get; set; }
+
         public GroupRole Role { get; set; }
 
         public bool IsAccepted { get; set; }

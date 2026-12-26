@@ -54,14 +54,14 @@
                 <VerticalStackLayout Spacing="6">
                     <Label Style="{StaticResource Body}" Text="{Binding MyCredits, StringFormat='Tus fichas: {0}'}" />
                     <Label Style="{StaticResource Muted}" FontSize="11"
-                           Text="Las fichas no son dinero: no se cambian por efectivo, solo se canjean por premios." />
+                           Text="Las fichas solo sirven para jugar: no son dinero ni se cambian por premios." />
                 </VerticalStackLayout>
             </Border>
 
-            <Label Style="{StaticResource Eyebrow}" Text="Premios (canje)" Padding="8,0" IsVisible="{Binding CreditsEnabled}" />
-            <Border Style="{StaticResource Card}" IsVisible="{Binding CreditsEnabled}">
+            <Label Style="{StaticResource Eyebrow}" Text="Premios (canje)" Padding="8,0" />
+            <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
-                    <Label Style="{StaticResource Muted}" Text="Los premios los pones y los financias tú. Las fichas no son dinero: solo se canjean por premios." />
+                    <Label Style="{StaticResource Muted}" Text="Los premios los pones tú y deben ser simbólicos. Se canjean con los puntos que da cada acierto, nunca con dinero." />
                     <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding RedemptionItems}">
                         <BindableLayout.EmptyView>
                             <Label Style="{StaticResource Muted}" Text="Crea el primer premio para canjear." />
@@ -73,7 +73,7 @@
                                     <Label Grid.Row="1" Grid.Column="0" Style="{StaticResource Muted}" FontSize="11"
                                            Text="{Binding Stock, StringFormat='Inventario: {0}', TargetNullValue='Inventario: ilimitado'}" />
                                     <Label Grid.Row="0" Grid.Column="1" Style="{StaticResource Body}" FontAttributes="Bold"
-                                           TextColor="{StaticResource Accent}" Text="{Binding CostCredits, StringFormat='{0} fichas'}" />
+                                           TextColor="{StaticResource Accent}" Text="{Binding CostPoints, StringFormat='{0} puntos'}" />
                                     <Label Grid.Row="1" Grid.Column="1" Style="{StaticResource Muted}" FontSize="11" HorizontalTextAlignment="End" Text="Físico">
                                         <Label.Triggers>
                                             <DataTrigger TargetType="Label" Binding="{Binding IsDigital}" Value="True">
@@ -88,7 +88,7 @@
 
                     <Entry Style="{StaticResource Field}" Placeholder="Nombre del premio" Text="{Binding NewItemName}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Entry Grid.Column="0" Style="{StaticResource Field}" Keyboard="Numeric" Placeholder="Costo en fichas" Text="{Binding NewItemCost}" />
+                        <Entry Grid.Column="0" Style="{StaticResource Field}" Keyboard="Numeric" Placeholder="Costo en puntos" Text="{Binding NewItemCost}" />
                         <Entry Grid.Column="1" Style="{StaticResource Field}" Keyboard="Numeric" Placeholder="Inventario (opcional)" Text="{Binding NewItemStock}" />
                     </Grid>
                     <HorizontalStackLayout Spacing="10">
@@ -100,8 +100,8 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Label Style="{StaticResource Eyebrow}" Text="Solicitudes de canje" Padding="8,0" IsVisible="{Binding CreditsEnabled}" />
-            <Border Style="{StaticResource Card}" IsVisible="{Binding CreditsEnabled}">
+            <Label Style="{StaticResource Eyebrow}" Text="Solicitudes de canje" Padding="8,0" />
+            <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="14" BindableLayout.ItemsSource="{Binding Requests}">
                     <BindableLayout.EmptyView>
                         <Label Style="{StaticResource Muted}" Text="Nadie ha canjeado todavía." />
@@ -115,7 +115,7 @@
                                        Text="{Binding DeliveryInfo, StringFormat='Entrega: {0}'}"
                                        IsVisible="{Binding DeliveryInfo, Converter={StaticResource NotEmpty}}" />
                                 <Label Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Muted}" HorizontalTextAlignment="End"
-                                       Text="{Binding CostCredits, StringFormat='{0} fichas'}" />
+                                       Text="{Binding CostPoints, StringFormat='{0} puntos'}" />
                                 <Label Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Muted}" FontSize="11" HorizontalTextAlignment="End" Text="Solicitado">
                                     <Label.Triggers>
                                         <DataTrigger TargetType="Label" Binding="{Binding Status}" Value="Delivered">

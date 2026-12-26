@@ -46,6 +46,7 @@ namespace CompeTournament.Tests
 
             var detail = await owner.GetGroupAsync(groupId);
             Assert.Equal(3, detail.MyCredits);
+            Assert.Equal(3, detail.MyPrizePoints);
         }
 
         [Fact]

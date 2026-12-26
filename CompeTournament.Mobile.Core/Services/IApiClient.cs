@@ -34,6 +34,8 @@ namespace CompeTournament.Mobile.Core.Services
 
         Task<LeaderboardEntryDto> AdjustCreditsAsync(int id, string userId, AdjustCreditsRequest request);
 
+        Task AdjustPointsAsync(int id, string userId, AdjustPointsRequest request);
+
         Task<List<RedemptionItemDto>> GetRedemptionItemsAsync(int groupId);
 
         Task<RedemptionItemDto> CreateRedemptionItemAsync(int groupId, CreateRedemptionItemRequest request);

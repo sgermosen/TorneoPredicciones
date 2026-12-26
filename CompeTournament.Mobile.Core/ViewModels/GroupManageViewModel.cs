@@ -155,19 +155,11 @@ namespace CompeTournament.Mobile.Core.ViewModels
                 var tournaments = await _apiClient.GetGroupTournamentsAsync(GroupId);
                 Replace(Tournaments, tournaments);
 
-                if (CreditsEnabled)
-                {
-                    var items = await _apiClient.GetRedemptionItemsAsync(GroupId);
-                    Replace(RedemptionItems, items);
+                var items = await _apiClient.GetRedemptionItemsAsync(GroupId);
+                Replace(RedemptionItems, items);
 
-                    var requests = await _apiClient.GetGroupRedemptionsAsync(GroupId);
-                    Replace(Requests, requests);
-                }
-                else
-                {
-                    RedemptionItems.Clear();
-                    Requests.Clear();
-                }
+                var requests = await _apiClient.GetGroupRedemptionsAsync(GroupId);
+                Replace(Requests, requests);
             }
             catch (Exception ex)
             {
@@ -386,7 +378,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
 
             if (!int.TryParse(NewItemCost, out var cost) || cost <= 0)
             {
-                ShowError("Escribe un costo en fichas mayor que cero.");
+                ShowError("Escribe un costo en puntos mayor que cero.");
                 return;
             }
 
@@ -405,7 +397,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
             var name = NewItemName.Trim();
             var isDigital = NewItemIsDigital;
             await RunAsync(
-                () => _apiClient.CreateRedemptionItemAsync(GroupId, new CreateRedemptionItemRequest { Name = name, CostCredits = cost, Stock = stock, IsDigital = isDigital }),
+                () => _apiClient.CreateRedemptionItemAsync(GroupId, new CreateRedemptionItemRequest { Name = name, CostPoints = cost, Stock = stock, IsDigital = isDigital }),
                 $"Premio {name} creado.");
             NewItemName = string.Empty;
             NewItemCost = string.Empty;
@@ -432,7 +424,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
                 return;
             }
 
-            await RunAsync(() => _apiClient.RejectRedemptionAsync(GroupId, redemption.Id), "Canje rechazado y fichas devueltas.");
+            await RunAsync(() => _apiClient.RejectRedemptionAsync(GroupId, redemption.Id), "Canje rechazado y puntos devueltos.");
         }
 
         [RelayCommand]

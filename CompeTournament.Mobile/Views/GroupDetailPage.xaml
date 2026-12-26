@@ -58,21 +58,28 @@
                            IsVisible="{Binding VisibilityText, Converter={StaticResource NotEmpty}}" />
                     <Label Style="{StaticResource Muted}" Text="{Binding PredictionCostText}"
                            IsVisible="{Binding PredictionCostText, Converter={StaticResource NotEmpty}}" />
-                    <Label Style="{StaticResource Muted}" Text="Las fichas no son dinero: solo se canjean por premios."
-                           IsVisible="{Binding Group.CreditsEnabled}" />
                 </VerticalStackLayout>
             </Border>
 
-            <Border Style="{StaticResource Card}" IsVisible="{Binding Group.CreditsEnabled}">
+            <Border Style="{StaticResource Card}" IsVisible="{Binding CanRedeem}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Style="{StaticResource Muted}" Text="Tus puntos para premios" />
+                    <Label Style="{StaticResource Score}" HorizontalOptions="Start" Text="{Binding Group.MyPrizePoints}" />
+                    <Label Style="{StaticResource Muted}" FontSize="11"
+                           Text="Los puntos se ganan acertando y solo se canjean por los premios del grupo. No son dinero." />
+                    <Button Style="{StaticResource PrimaryButton}" Text="Canjear premios" Margin="0,8,0,0"
+                            Command="{Binding OpenRedeemCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding CanSeeCredits}">
                 <VerticalStackLayout Spacing="4">
                     <Label Style="{StaticResource Muted}" Text="Tus fichas en este torneo" />
                     <Label Style="{StaticResource Score}" HorizontalOptions="Start" Text="{Binding Group.MyCredits}" />
                     <Label Style="{StaticResource Muted}" FontSize="11"
-                           Text="Las fichas no son dinero: no se cambian por efectivo, solo se canjean por premios." />
-                    <Button Style="{StaticResource PrimaryButton}" Text="Canjear premios" Margin="0,8,0,0"
-                            IsVisible="{Binding CanRedeem}" Command="{Binding OpenRedeemCommand}" />
+                           Text="Las fichas solo sirven para jugar: no son dinero ni se cambian por premios." />
                     <Button Style="{StaticResource GhostButton}" Text="Historial de fichas" Margin="0,8,0,0"
-                            IsVisible="{Binding CanRedeem}" Command="{Binding OpenCreditHistoryCommand}" />
+                            Command="{Binding OpenCreditHistoryCommand}" />
                 </VerticalStackLayout>
             </Border>
 

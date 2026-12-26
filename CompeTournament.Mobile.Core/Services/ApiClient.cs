@@ -85,6 +85,12 @@ namespace CompeTournament.Mobile.Core.Services
                 Content = JsonContent.Create(request)
             });
 
+        public Task AdjustPointsAsync(int id, string userId, AdjustPointsRequest request) =>
+            SendAsync(() => new HttpRequestMessage(HttpMethod.Post, $"api/groups/{id}/members/{userId}/points")
+            {
+                Content = JsonContent.Create(request)
+            });
+
         public Task<List<RedemptionItemDto>> GetRedemptionItemsAsync(int groupId) =>
             SendAsync<List<RedemptionItemDto>>(() => new HttpRequestMessage(HttpMethod.Get, $"api/groups/{groupId}/redemption-items"));
 

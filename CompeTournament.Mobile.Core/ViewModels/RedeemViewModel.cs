@@ -27,7 +27,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
         private string? _groupName;
 
         [ObservableProperty]
-        private long _myCredits;
+        private long _myPoints;
 
         [ObservableProperty]
         private string? _successMessage;
@@ -63,7 +63,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
 
                 var group = await _apiClient.GetGroupAsync(GroupId);
                 GroupName = group.Name;
-                MyCredits = group.MyCredits;
+                MyPoints = group.MyPrizePoints;
 
                 var items = await _apiClient.GetRedemptionItemsAsync(GroupId);
                 Replace(Items, items);
@@ -106,7 +106,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
 
             await RunAsync(
                 () => _apiClient.CancelRedemptionAsync(GroupId, redemption.Id),
-                "Canje cancelado y fichas devueltas.");
+                "Canje cancelado y puntos devueltos.");
         }
 
         [RelayCommand]

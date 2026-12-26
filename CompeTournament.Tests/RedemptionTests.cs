@@ -24,19 +24,26 @@ namespace CompeTournament.Tests
             return client;
         }
 
+        private async Task GivePointsAsync(ApiClient owner, int groupId, string email, int amount)
+        {
+            var userId = await _factory.UserIdAsync(email);
+            await owner.AdjustPointsAsync(groupId, userId, new AdjustPointsRequest { Amount = amount, Reason = "Prueba" });
+        }
+
         [Fact]
-        public async Task Redeem_DebitsCredits_AndRecordsRequest()
+        public async Task Redeem_DebitsPoints_AndRecordsRequest()
         {
             var owner = await ClientAsync("jugador1@example.com", "Torneo2026");
-            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Canje", TournamentTypeId = 1, CreditsEnabled = true, InitialCredits = 100 });
-            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Camiseta", CostCredits = 60, Stock = 2 });
+            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Canje", TournamentTypeId = 1 });
+            await GivePointsAsync(owner, group.Id, "jugador1@example.com", 100);
+            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Camiseta", CostPoints = 60, Stock = 2 });
 
             var redemption = await owner.RedeemAsync(group.Id, new RedeemRequest { RedemptionItemId = item.Id, DeliveryInfo = "Calle 1" });
             Assert.Equal("Requested", redemption.Status);
-            Assert.Equal(60, redemption.CostCredits);
+            Assert.Equal(60, redemption.CostPoints);
 
             var detail = await owner.GetGroupAsync(group.Id);
-            Assert.Equal(40, detail.MyCredits);
+            Assert.Equal(40, detail.MyPrizePoints);
 
             var items = await owner.GetRedemptionItemsAsync(group.Id);
             Assert.Equal(1, items[0].Stock);
@@ -46,42 +53,51 @@ namespace CompeTournament.Tests
         }
 
         [Fact]
-        public async Task Redeem_InsufficientCredits_Fails()
+        public async Task Redeem_InsufficientPoints_Fails()
         {
             var owner = await ClientAsync("jugador1@example.com", "Torneo2026");
-            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Pobre", TournamentTypeId = 1, CreditsEnabled = true, InitialCredits = 10 });
-            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Premio caro", CostCredits = 50 });
+            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Pobre", TournamentTypeId = 1 });
+            await GivePointsAsync(owner, group.Id, "jugador1@example.com", 10);
+            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Premio caro", CostPoints = 50 });
 
             await Assert.ThrowsAsync<ApiException>(() => owner.RedeemAsync(group.Id, new RedeemRequest { RedemptionItemId = item.Id }));
         }
 
         [Fact]
-        public async Task CreateItem_RequiresCreditsEnabled()
+        public async Task Redeem_LeavesChipsAlone()
         {
             var owner = await ClientAsync("jugador1@example.com", "Torneo2026");
-            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Sin Fichas", TournamentTypeId = 1 });
+            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Mixta", TournamentTypeId = 1, CreditsEnabled = true, InitialCredits = 500 });
+            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Trofeo", CostPoints = 10 });
 
-            await Assert.ThrowsAsync<ApiException>(() => owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Premio", CostCredits = 10 }));
+            await Assert.ThrowsAsync<ApiException>(() => owner.RedeemAsync(group.Id, new RedeemRequest { RedemptionItemId = item.Id }));
+            await GivePointsAsync(owner, group.Id, "jugador1@example.com", 12);
+            await owner.RedeemAsync(group.Id, new RedeemRequest { RedemptionItemId = item.Id });
+
+            var detail = await owner.GetGroupAsync(group.Id);
+            Assert.Equal(2, detail.MyPrizePoints);
+            Assert.Equal(500, detail.MyCredits);
         }
 
         [Fact]
-        public async Task Reject_RefundsCredits_AndRestoresStock()
+        public async Task Reject_RefundsPoints_AndRestoresStock()
         {
             var owner = await ClientAsync("jugador1@example.com", "Torneo2026");
-            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Reembolso", TournamentTypeId = 1, CreditsEnabled = true, InitialCredits = 100 });
+            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Reembolso", TournamentTypeId = 1 });
             await owner.InviteMemberAsync(group.Id, new InviteMemberRequest { Email = "jugador2@example.com" });
-            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Taza", CostCredits = 30, Stock = 1 });
+            await GivePointsAsync(owner, group.Id, "jugador2@example.com", 100);
+            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Taza", CostPoints = 30, Stock = 1 });
 
             var redeemer = await ClientAsync("jugador2@example.com", "Torneo2026");
             var redemption = await redeemer.RedeemAsync(group.Id, new RedeemRequest { RedemptionItemId = item.Id });
 
             var afterRedeem = await redeemer.GetGroupAsync(group.Id);
-            Assert.Equal(70, afterRedeem.MyCredits);
+            Assert.Equal(70, afterRedeem.MyPrizePoints);
 
             await owner.RejectRedemptionAsync(group.Id, redemption.Id);
 
             var afterRefund = await redeemer.GetGroupAsync(group.Id);
-            Assert.Equal(100, afterRefund.MyCredits);
+            Assert.Equal(100, afterRefund.MyPrizePoints);
 
             var items = await owner.GetRedemptionItemsAsync(group.Id);
             Assert.Equal(1, items[0].Stock);
@@ -94,8 +110,9 @@ namespace CompeTournament.Tests
         public async Task Deliver_MarksDelivered_WithoutRefund()
         {
             var owner = await ClientAsync("jugador1@example.com", "Torneo2026");
-            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Entrega", TournamentTypeId = 1, CreditsEnabled = true, InitialCredits = 80 });
-            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Código digital", CostCredits = 20, IsDigital = true });
+            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Entrega", TournamentTypeId = 1 });
+            await GivePointsAsync(owner, group.Id, "jugador1@example.com", 80);
+            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Código digital", CostPoints = 20, IsDigital = true });
 
             var redemption = await owner.RedeemAsync(group.Id, new RedeemRequest { RedemptionItemId = item.Id });
             await owner.DeliverRedemptionAsync(group.Id, redemption.Id, new DeliverRedemptionRequest { DeliveryReference = "ABC-123" });
@@ -104,21 +121,22 @@ namespace CompeTournament.Tests
             Assert.Contains(mine, r => r.Id == redemption.Id && r.Status == "Delivered" && r.DeliveryReference == "ABC-123");
 
             var detail = await owner.GetGroupAsync(group.Id);
-            Assert.Equal(60, detail.MyCredits);
+            Assert.Equal(60, detail.MyPrizePoints);
         }
 
         [Fact]
-        public async Task Cancel_Own_RefundsCredits_AndRestoresStock()
+        public async Task Cancel_Own_RefundsPoints_AndRestoresStock()
         {
             var owner = await ClientAsync("jugador1@example.com", "Torneo2026");
-            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Cancela", TournamentTypeId = 1, CreditsEnabled = true, InitialCredits = 70 });
-            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Gorra", CostCredits = 25, Stock = 3 });
+            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Cancela", TournamentTypeId = 1 });
+            await GivePointsAsync(owner, group.Id, "jugador1@example.com", 70);
+            var item = await owner.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Gorra", CostPoints = 25, Stock = 3 });
 
             var redemption = await owner.RedeemAsync(group.Id, new RedeemRequest { RedemptionItemId = item.Id });
             await owner.CancelRedemptionAsync(group.Id, redemption.Id);
 
             var detail = await owner.GetGroupAsync(group.Id);
-            Assert.Equal(70, detail.MyCredits);
+            Assert.Equal(70, detail.MyPrizePoints);
 
             var items = await owner.GetRedemptionItemsAsync(group.Id);
             Assert.Equal(3, items[0].Stock);
@@ -128,11 +146,11 @@ namespace CompeTournament.Tests
         public async Task NonOwner_CannotCreateItem()
         {
             var owner = await ClientAsync("jugador1@example.com", "Torneo2026");
-            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Privada", TournamentTypeId = 1, CreditsEnabled = true, InitialCredits = 50 });
+            var group = await owner.CreateGroupAsync(new CreateGroupRequest { Name = "Peña Privada", TournamentTypeId = 1 });
             await owner.InviteMemberAsync(group.Id, new InviteMemberRequest { Email = "jugador2@example.com" });
 
             var member = await ClientAsync("jugador2@example.com", "Torneo2026");
-            await Assert.ThrowsAsync<ApiException>(() => member.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Intruso", CostCredits = 10 }));
+            await Assert.ThrowsAsync<ApiException>(() => member.CreateRedemptionItemAsync(group.Id, new CreateRedemptionItemRequest { Name = "Intruso", CostPoints = 10 }));
         }
     }
 }

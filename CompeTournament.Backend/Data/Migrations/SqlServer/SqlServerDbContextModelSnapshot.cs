@@ -1097,7 +1097,7 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<int>("CostCredits")
+                    b.Property<int>("CostPoints")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("CreatedAt")
@@ -1157,7 +1157,7 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<int>("CostCredits")
+                    b.Property<int>("CostPoints")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("CreatedAt")

@@ -78,7 +78,8 @@ namespace CompeTournament.Backend.Wallets
 
             if (wallet.Balance + movement.Amount < 0)
             {
-                return ServiceResult<WalletEntry>.Fail(ServiceError.Invalid, "No tienes suficientes fichas.");
+                var unit = wallet.Kind == WalletKind.Points || wallet.Kind == WalletKind.GroupPoints ? "suficientes puntos" : "suficientes fichas";
+                return ServiceResult<WalletEntry>.Fail(ServiceError.Invalid, $"No tienes {unit}.");
             }
 
             wallet.Balance += movement.Amount;

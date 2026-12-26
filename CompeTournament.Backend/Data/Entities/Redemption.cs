@@ -14,7 +14,7 @@ namespace CompeTournament.Backend.Data.Entities
         [ForeignKey("RedemptionItemId")]
         public RedemptionItem RedemptionItem { get; set; }
 
-        public int CostCredits { get; set; }
+        public int CostPoints { get; set; }
 
         [ConcurrencyCheck]
         [StringLength(20)]

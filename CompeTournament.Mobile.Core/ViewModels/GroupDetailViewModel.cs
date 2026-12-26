@@ -33,6 +33,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
         [NotifyPropertyChangedFor(nameof(IsPending))]
         [NotifyPropertyChangedFor(nameof(CanManage))]
         [NotifyPropertyChangedFor(nameof(CanRedeem))]
+        [NotifyPropertyChangedFor(nameof(CanSeeCredits))]
         [NotifyPropertyChangedFor(nameof(VisibilityText))]
         [NotifyPropertyChangedFor(nameof(PredictionCostText))]
         private GroupDetailDto? _group;
@@ -54,7 +55,9 @@ namespace CompeTournament.Mobile.Core.ViewModels
 
         public bool CanManage => Group != null && Group.CanManage;
 
-        public bool CanRedeem => Group != null && Group.CreditsEnabled && Group.IsAccepted;
+        public bool CanRedeem => Group != null && Group.IsAccepted;
+
+        public bool CanSeeCredits => CanRedeem && Group!.CreditsEnabled;
 
         public string? VisibilityText => Group == null
             ? null

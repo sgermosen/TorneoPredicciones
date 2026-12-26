@@ -114,7 +114,7 @@ namespace CompeTournament.Tests
                     "INSERT INTO TournamentTypes (Id, Name, Active) VALUES (1, 'Por posiciones (ciclismo, natación, lotería)', 1)",
                     "INSERT INTO Groups (Id, Name, Active, Deleted, IsPublic, CreditsEnabled, InitialCredits, PredictionCost, PredictionCutoffMinutes, InviteCode, TournamentTypeId) VALUES (7, 'Peña', 1, 0, 1, 1, 0, 0, 0, 'CODIGO', 1)",
                     "INSERT INTO GroupUsers (Id, Active, Deleted, GroupId, ApplicationUserId, IsAccepted, IsBlocked, Points, Credits) VALUES (1, 1, 0, 7, 'u1', 1, 0, 3, 12), (2, 1, 0, 7, 'u2', 1, 0, 0, 0)",
-                    "INSERT INTO CreditTransactions (Id, Active, Deleted, GroupUserId, Amount, BalanceAfter, Reason, CreatedAt) VALUES (1, 1, 0, 1, 15, 15, 'InitialGrant', '2026-12-20 10:00:00'), (2, 1, 0, 1, -5, 10, 'Spent', '2026-12-21 10:00:00')"
+                    "INSERT INTO CreditTransactions (Id, Active, Deleted, GroupUserId, Amount, BalanceAfter, Reason, CreatedAt) VALUES (1, 1, 0, 1, 15, 15, 'InitialGrant', '2026-12-20 10:00:00'), (2, 1, 0, 1, -5, 10, 'Spent', '2026-12-21 10:00:00'), (3, 1, 0, 1, -2, 8, 'Redeemed', '2026-12-22 10:00:00')"
                 })
                 {
                     await context.Database.ExecuteSqlRawAsync(sql);
@@ -125,13 +125,18 @@ namespace CompeTournament.Tests
             {
                 await Migrate(context);
 
-                var wallet = await context.Wallets.Include(w => w.Entries).SingleAsync();
+                var points = await context.Wallets.Include(w => w.Entries).SingleAsync(w => w.Kind == WalletKind.GroupPoints);
+                Assert.Equal("u1", points.ApplicationUserId);
+                Assert.Equal(1, points.Balance);
+                Assert.Equal(1, points.Entries.Sum(e => e.Amount));
+
+                var wallet = await context.Wallets.Include(w => w.Entries).SingleAsync(w => w.Kind == WalletKind.Group);
                 Assert.Equal("u1", wallet.ApplicationUserId);
                 Assert.Equal(WalletKind.Group, wallet.Kind);
                 Assert.Equal(7, wallet.ScopeId);
                 Assert.Equal(12, wallet.Balance);
                 Assert.Equal(12, wallet.Entries.Sum(e => e.Amount));
-                Assert.Equal(new[] { "InitialGrant", "Spent", "AdminAdjustment" }, wallet.Entries.OrderBy(e => e.Id).Select(e => e.Reason));
+                Assert.Equal(new[] { "InitialGrant", "Spent", "Redeemed", "AdminAdjustment" }, wallet.Entries.OrderBy(e => e.Id).Select(e => e.Reason));
                 Assert.DoesNotContain("loter", (await context.TournamentTypes.SingleAsync()).Name);
             }
         }

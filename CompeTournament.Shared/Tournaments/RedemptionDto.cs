@@ -12,7 +12,7 @@ namespace CompeTournament.Shared.Tournaments
 
         public bool IsDigital { get; set; }
 
-        public int CostCredits { get; set; }
+        public int CostPoints { get; set; }
 
         public string Status { get; set; }
 

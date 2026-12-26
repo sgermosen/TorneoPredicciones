@@ -12,7 +12,7 @@ namespace CompeTournament.Backend.Data.Entities
 
         public string Description { get; set; }
 
-        public int CostCredits { get; set; }
+        public int CostPoints { get; set; }
 
         [ConcurrencyCheck]
         public int? Stock { get; set; }
