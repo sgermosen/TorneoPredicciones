@@ -209,6 +209,11 @@ namespace CompeTournament.Backend
                 };
             });
             builder.Services.AddOpenApi();
+            builder.Services.AddResponseCompression(options =>
+            {
+                options.EnableForHttps = true;
+                options.MimeTypes = StaticFileCache.CompressedTypes;
+            });
 
             builder.Services.AddHealthChecks()
                 .AddDbContextCheck<ApplicationDbContext>("database");
@@ -273,7 +278,8 @@ namespace CompeTournament.Backend
             });
 
             app.UseHttpsRedirection();
-            app.UseStaticFiles();
+            app.UseResponseCompression();
+            app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = StaticFileCache.Apply });
             app.UseRouting();
             app.UseCors("MauiClient");
             app.UseRateLimiter();
