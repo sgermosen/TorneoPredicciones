@@ -78,7 +78,7 @@ small { font-size: 13px; }
 
 .legal { margin-top: var(--s10); padding-top: var(--s5); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; max-width: 74ch; }
 .legal p + p { margin-top: 6px; }
-.legal a { text-decoration: underline; text-underline-offset: 3px; }
+.legal a { white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
 .legal p:last-child { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: var(--s3); }
 
 .page-title { display: flex; align-items: center; gap: 12px; margin-bottom: var(--s4); font: 600 30px/1.12 var(--font-condensed); letter-spacing: -.005em; text-wrap: balance; }
@@ -277,6 +277,8 @@ option { background: var(--surface); color: var(--text); }
 @media (hover: hover) { .match-teams:hover .match-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
 .match-score { padding-right: 4px; font: 700 24px/1 var(--font-condensed); font-variant-numeric: tabular-nums; }
 .match-column { display: grid; gap: 6px; align-self: stretch; }
+.match-column .odds { padding-inline: 2px; }
+.match-column .odds-name { white-space: nowrap; }
 .match-paused { display: flex; align-items: center; gap: 6px; color: var(--draw); font-size: 14px; font-weight: 500; }
 .is-live.card { border-color: color-mix(in srgb, var(--live) 45%, var(--line)); }
 .race-name { font: 600 20px/1.2 var(--font-condensed); }
@@ -366,6 +368,7 @@ option { background: var(--surface); color: var(--text); }
 .board-event a { display: inline-block; }
 .board-code { width: 64px; color: var(--accent); font: 600 18px/1 var(--font-condensed); font-variant-numeric: tabular-nums; text-align: center; }
 .board-team { display: flex; align-items: center; gap: 9px; min-width: 128px; font-weight: 600; line-height: 1.2; }
+.board-team.is-draw { padding-left: 31px; }
 .board-team strong { margin-left: auto; font: 700 20px/1 var(--font-condensed); }
 .board td:not(.board-code) { width: 96px; text-align: center; }
 

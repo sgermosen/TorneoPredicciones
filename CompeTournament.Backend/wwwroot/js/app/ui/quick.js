@@ -5,11 +5,12 @@ import { isPicked, slip$, toggle } from '../core/slip.js';
 import { toast } from './feedback.js';
 import { Icon } from './icon.js';
 
-const pattern = /^(\d{3,9})\s*([H+\-−]?)$/i;
+const pattern = /^(\d{3,9})\s*([HX+\-−]?)$/i;
 
 export function QuickEntry({ events }) {
     const [text, setText] = useState('');
     const [error, setError] = useState(null);
+    const hasDraw = events.some(event => event.mainMarkets.some(market => market.type === 'MatchResult'));
 
     async function add(submit) {
         submit.preventDefault();
@@ -49,7 +50,7 @@ export function QuickEntry({ events }) {
                 <button type="submit" class="button is-primary"><${Icon} name="plus" size=${18} />Agregar</button>
             </div>
             <p id="codigo-ayuda" class=${error ? 'field-hint loss' : 'field-hint'} role=${error ? 'alert' : undefined}>
-                ${error ?? 'Solo el código juega a ganar. Agrega H para el hándicap, + para más o − para menos.'}
+                ${error ?? `Solo el código juega a ganar. Agrega H para el hándicap, ${hasDraw ? 'X para el empate, ' : ''}+ para más o − para menos.`}
             </p>
         </form>`;
 }
@@ -57,8 +58,8 @@ export function QuickEntry({ events }) {
 function find(event, code, suffix) {
     const side = sides(event).map(row => row.side).find(value => boardCode(event, value) === code);
     const markets = event.mainMarkets ?? event.markets.filter(market => market.isMain);
-    const types = suffix === 'H' ? ['Handicap'] : suffix === '' ? ['Winner', 'MatchResult'] : ['Total'];
-    const wanted = suffix === '' || suffix === 'H' ? side : suffix === '+' ? 'OVER' : 'UNDER';
+    const types = { '': ['Winner', 'MatchResult'], H: ['Handicap'], X: ['MatchResult'] }[suffix] ?? ['Total'];
+    const wanted = { '': side, H: side, X: 'DRAW', '+': 'OVER' }[suffix] ?? 'UNDER';
     const market = markets.find(item => types.includes(item.type) && item.status === 'Open' && item.period === 'FullTime');
     const selection = market?.selections.find(item => item.code === wanted && item.active);
     return selection && !event.suspended ? { market, selection } : null;

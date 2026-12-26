@@ -208,24 +208,17 @@ export function Board({ events }) {
 function BoardRows({ event: initial }) {
     const event = useLiveEvent(initial);
     const rows = sides(event);
-    const board = Object.fromEntries(columns(event).map(column => [column.title === 'A ganar' || column.title === 'Total' ? column.title : 'Hándicap', column]));
-    const result = event.mainMarkets.find(market => market.type === 'MatchResult');
+    const find = (...types) => event.mainMarkets.find(market => types.includes(market.type));
+    const winner = find('Winner', 'MatchResult');
+    const handicap = find('Handicap');
+    const total = find('Total');
     const showScore = event.status !== 'Scheduled';
 
-    function winner(row) {
-        const selection = result?.selections.find(item => item.code === row.side);
-        const column = board['A ganar'];
-        const cell = column?.cells[rows.indexOf(row)]?.selection;
-        const market = result ?? column?.market;
-        return selection ?? cell
-            ? html`<${OddsButton} event=${event} market=${market} selection=${selection ?? cell} label="" layout="cell" />`
-            : '—';
-    }
-
-    function cell(name, index) {
-        const column = result ? null : board[name];
-        const item = column?.cells[index];
-        return item?.selection ? html`<${OddsButton} event=${event} market=${column.market} selection=${item.selection} label=${item.label} layout="cell" />` : html`<span class="muted">—</span>`;
+    function cell(market, code, label = '') {
+        const selection = market?.selections.find(item => item.code === code);
+        return selection
+            ? html`<${OddsButton} event=${event} market=${market} selection=${selection} label=${label && label(selection)} layout="cell" />`
+            : html`<span class="muted">—</span>`;
     }
 
     return html`
@@ -239,10 +232,18 @@ function BoardRows({ event: initial }) {
                 <tr key=${row.side}>
                     <td class="board-code">${boardCode(event, row.side)}</td>
                     <th scope="row"><span class="board-team"><${TeamBadge} team=${row.team} size=${22} />${row.team?.name}${showScore && html`<strong>${row.score ?? 0}</strong>`}</span></th>
-                    <td>${winner(row)}</td>
-                    <td>${cell('Hándicap', index)}</td>
-                    <td>${cell('Total', index)}</td>
+                    <td>${cell(winner, row.side)}</td>
+                    <td>${cell(handicap, row.side, selection => formatLine(selection.line, true))}</td>
+                    <td>${cell(total, index === 0 ? 'OVER' : 'UNDER', () => `${index === 0 ? 'Más' : 'Menos'} ${formatLine(total.line)}`)}</td>
                 </tr>`)}
+            ${winner?.type === 'MatchResult' && html`
+                <tr>
+                    <td class="board-code">${boardCode(event, rows[0].side)}X</td>
+                    <th scope="row"><span class="board-team is-draw">Empate</span></th>
+                    <td>${cell(winner, 'DRAW')}</td>
+                    <td><span class="muted">—</span></td>
+                    <td><span class="muted">—</span></td>
+                </tr>`}
         </tbody>`;
 }
 

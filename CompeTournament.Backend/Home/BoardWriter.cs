@@ -29,8 +29,22 @@ namespace CompeTournament.Backend.Home
 
             for (var i = 0; i < lines.Count; i++)
             {
-                lines[i].Code = sportEvent.Id * 2 + FirstCode + i;
+                lines[i].Code = Code(sportEvent, i);
                 lines[i].Total = Total(sportEvent, i == 0 ? SelectionCodes.Over : SelectionCodes.Under);
+            }
+
+            var draw = Find(sportEvent, SelectionCodes.Draw, MarketType.MatchResult);
+            if (draw != null)
+            {
+                lines.Add(new BoardLine
+                {
+                    Code = $"{Code(sportEvent, 0)}X",
+                    Team = "Empate",
+                    Initials = "X",
+                    Color = DefaultColor,
+                    Ink = LightInk,
+                    Winner = Price(draw.Odds)
+                });
             }
 
             return new BoardGame
@@ -43,6 +57,8 @@ namespace CompeTournament.Backend.Home
                 Lines = lines
             };
         }
+
+        private static string Code(EventSummaryDto sportEvent, int row) => (sportEvent.Id * 2 + FirstCode + row).ToString();
 
         private static BoardLine Line(EventSummaryDto sportEvent, CompetitorDto team, string code, int? score)
         {

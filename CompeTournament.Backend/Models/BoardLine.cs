@@ -2,7 +2,7 @@ namespace CompeTournament.Backend.Models
 {
     public class BoardLine
     {
-        public int Code { get; set; }
+        public string Code { get; set; }
 
         public string Team { get; set; }
 

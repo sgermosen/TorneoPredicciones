@@ -57,7 +57,7 @@ namespace CompeTournament.Tests
             var game = BoardWriter.Write(Game(homeFirst: false), Noon, TimeZoneInfo.Utc);
 
             Assert.Equal(new[] { "Visita", "Local" }, game.Lines.Select(l => l.Team));
-            Assert.Equal(new[] { 121, 122 }, game.Lines.Select(l => l.Code));
+            Assert.Equal(new[] { "121", "122" }, game.Lines.Select(l => l.Code));
             Assert.Equal(new[] { "+120", "−145" }, game.Lines.Select(l => l.Winner));
             Assert.Equal(new[] { "+1½", "−1½" }, game.Lines.Select(l => l.Handicap.Line));
             Assert.Equal(new[] { "Más 8½", "Menos 8½" }, game.Lines.Select(l => l.Total.Line));
@@ -70,6 +70,20 @@ namespace CompeTournament.Tests
 
             Assert.Equal(new[] { "Local", "Visita" }, game.Lines.Select(l => l.Team));
             Assert.Equal("Más 8½", game.Lines[0].Total.Line);
+        }
+
+        [Fact]
+        public void Sports_with_draws_get_their_own_row()
+        {
+            var source = Game(homeFirst: true);
+            source.MainMarkets[0] = Market(MarketType.MatchResult, null, (SelectionCodes.Home, null, 2.7m), (SelectionCodes.Draw, null, 3.35m), (SelectionCodes.Away, null, 2.55m));
+
+            var game = BoardWriter.Write(source, Noon, TimeZoneInfo.Utc);
+
+            Assert.Equal(new[] { "Local", "Visita", "Empate" }, game.Lines.Select(l => l.Team));
+            Assert.Equal(new[] { "+170", "+155", "+235" }, game.Lines.Select(l => l.Winner));
+            Assert.Equal("121X", game.Lines[2].Code);
+            Assert.Null(game.Lines[2].Total);
         }
 
         [Fact]
