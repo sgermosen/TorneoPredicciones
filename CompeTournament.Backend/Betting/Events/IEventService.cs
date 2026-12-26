@@ -21,13 +21,13 @@ namespace CompeTournament.Backend.Betting.Events
 
         Task<ServiceResult> VoidMarketAsync(int marketId, string reason);
 
-        Task<ServiceResult> PostponeAsync(int eventId, DateTime startsAt);
+        Task<ServiceResult> PostponeAsync(int eventId, DateTime? startsAt);
 
         Task<ServiceResult> SuspendAsync(int eventId, int? marketId, bool suspended, string reason);
 
         Task<ServiceResult> SetOddsAsync(int selectionId, decimal odds);
 
-        Task<ServiceResult> ScratchAsync(int eventId, int entrantId);
+        Task<ServiceResult> ScratchAsync(int eventId, int entrantId, bool runsAnyway = false);
 
         Task RepriceAsync(int eventId, IReadOnlyDictionary<int, long> houseResults = null);
 

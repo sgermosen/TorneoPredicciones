@@ -39,6 +39,8 @@ namespace CompeTournament.Shared.Sportsbook
 
         public bool Suspended { get; set; }
 
+        public string SuspendReason { get; set; }
+
         public bool IsVirtual { get; set; }
 
         public int EntrantsCount { get; set; }

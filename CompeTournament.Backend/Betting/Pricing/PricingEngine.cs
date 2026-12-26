@@ -136,7 +136,7 @@ namespace CompeTournament.Backend.Betting.Pricing
 
         private static Func<Market, Selection, double> RaceProbabilities(SportEvent sportEvent, SportProfile profile)
         {
-            var runners = sportEvent.Entrants.Where(e => e.Status == EntrantStatus.Active).OrderBy(e => e.Number).ToList();
+            var runners = sportEvent.Entrants.Where(e => e.Status == EntrantStatus.Active && !e.Excluded).OrderBy(e => e.Number).ToList();
             var win = WinProbabilities(runners, profile);
             var places = new Dictionary<int, double[]>();
 

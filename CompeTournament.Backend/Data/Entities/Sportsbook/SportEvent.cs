@@ -38,6 +38,14 @@ namespace CompeTournament.Backend.Data.Entities
         [StringLength(60)]
         public string Round { get; set; }
 
+        public int? Distance { get; set; }
+
+        [StringLength(20)]
+        public string Surface { get; set; }
+
+        [StringLength(200)]
+        public string Conditions { get; set; }
+
         public int? HomeId { get; set; }
 
         [ForeignKey("HomeId")]
@@ -74,6 +82,9 @@ namespace CompeTournament.Backend.Data.Entities
         public double Progress { get; set; }
 
         public bool Suspended { get; set; }
+
+        [StringLength(100)]
+        public string SuspendReason { get; set; }
 
         [StringLength(20)]
         public string Provider { get; set; }

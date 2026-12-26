@@ -24,6 +24,25 @@ namespace CompeTournament.Backend.Data.Entities
         [StringLength(100)]
         public string Detail { get; set; }
 
+        [StringLength(60)]
+        public string Jockey { get; set; }
+
+        [StringLength(60)]
+        public string Trainer { get; set; }
+
+        [Column(TypeName = "decimal(6,2)")]
+        public decimal? Weight { get; set; }
+
+        public int? Gate { get; set; }
+
+        [StringLength(40)]
+        public string Equipment { get; set; }
+
+        [StringLength(4)]
+        public string Interest { get; set; }
+
+        public bool Excluded { get; set; }
+
         public EntrantStatus Status { get; set; }
 
         public int? Position { get; set; }

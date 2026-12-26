@@ -69,6 +69,20 @@ namespace CompeTournament.Backend.Betting.Settlement
             market.Status = MarketStatus.Void;
         }
 
+        public static List<EntrantResult> RaceResults(SportEvent sportEvent)
+        {
+            var excluded = sportEvent.Entrants.Where(e => e.Excluded && e.Position != null).Select(e => e.Position.Value).ToList();
+            return sportEvent.Entrants
+                .Where(e => !e.Excluded)
+                .Select(e => new EntrantResult
+                {
+                    EntrantId = e.Id,
+                    Status = e.Status,
+                    Position = e.Position - excluded.Count(p => p < e.Position)
+                })
+                .ToList();
+        }
+
         public static LegOutcome OutcomeOf(Selection selection) => new LegOutcome(selection.Result, selection.ResultShare);
 
         public static LegOutcome Combine(IEnumerable<LegOutcome> parts)
@@ -130,9 +144,7 @@ namespace CompeTournament.Backend.Betting.Settlement
 
         private static Func<Selection, LegOutcome> GradeRace(SportEvent sportEvent, Market market)
         {
-            var results = sportEvent.Entrants
-                .Select(e => new EntrantResult { EntrantId = e.Id, Status = e.Status, Position = e.Position })
-                .ToList();
+            var results = RaceResults(sportEvent);
             var entrants = market.Selections.Where(s => s.EntrantId != null).Select(s => s.EntrantId.Value).ToList();
 
             return s => RaceRules.Evaluate(market.Type, s.EntrantId ?? 0, market.Places, entrants, results);

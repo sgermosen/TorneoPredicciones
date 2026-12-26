@@ -123,6 +123,36 @@ namespace CompeTournament.Tests
         }
 
         [Fact]
+        public async Task Excluded_runner_can_win_but_does_not_count_for_bets()
+        {
+            var id = await _factory.RaceAsync(8);
+            var race = await _factory.EventAsync(id);
+            var excluded = race.Entrants.Single(e => e.Number == 1);
+            Assert.True((await _factory.EventsAsync(e => e.ScratchAsync(id, excluded.Id, true))).Succeeded);
+            await _factory.EventsAsync(e => e.FinishAsync(id, race.Order(1, 4, 2)));
+
+            var finished = await _factory.EventAsync(id);
+            Assert.Equal(1, finished.Entrants.Single(e => e.Number == 1).Position);
+            Assert.Equal(LegStatus.Void, finished.Selection(MarketType.RaceWinner, "E1").Result);
+            Assert.Equal(LegStatus.Won, finished.Selection(MarketType.RaceWinner, "E4").Result);
+            Assert.Equal(LegStatus.Lost, finished.Selection(MarketType.RaceWinner, "E2").Result);
+        }
+
+        [Fact]
+        public async Task Postponed_event_keeps_its_date_until_it_gets_a_new_one()
+        {
+            var id = await _factory.MatchAsync();
+            await _factory.EventsAsync(e => e.PostponeAsync(id, null));
+            Assert.Equal(EventStatus.Postponed, (await _factory.EventAsync(id)).Status);
+
+            var startsAt = DateTime.UtcNow.AddDays(2);
+            await _factory.EventsAsync(e => e.PostponeAsync(id, startsAt));
+            var sportEvent = await _factory.EventAsync(id);
+            Assert.Equal(EventStatus.Scheduled, sportEvent.Status);
+            Assert.Equal(startsAt, sportEvent.StartsAt);
+        }
+
+        [Fact]
         public async Task Scratched_runner_leaves_the_race_and_moves_the_prices()
         {
             var id = await _factory.RaceAsync();

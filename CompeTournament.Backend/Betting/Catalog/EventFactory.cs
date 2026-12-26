@@ -35,8 +35,23 @@ namespace CompeTournament.Backend.Betting.Catalog
         public SportEvent CreateRace(RaceDraft draft)
         {
             var sportEvent = Start(draft, EventFormat.Field);
+            sportEvent.Distance = draft.Distance;
+            sportEvent.Surface = draft.Surface;
+            sportEvent.Conditions = draft.Conditions;
             sportEvent.Entrants = draft.Runners
-                .Select(r => new EventEntrant { Competitor = r.Competitor, Number = r.Number, Detail = r.Detail })
+                .Select(r => new EventEntrant
+                {
+                    Competitor = r.Competitor,
+                    Number = r.Number,
+                    Detail = r.Detail,
+                    Jockey = r.Jockey,
+                    Trainer = r.Trainer,
+                    Weight = r.Weight,
+                    Gate = r.Gate,
+                    Equipment = r.Equipment,
+                    Interest = r.Interest,
+                    Excluded = r.Excluded
+                })
                 .ToList();
             return Open(sportEvent);
         }

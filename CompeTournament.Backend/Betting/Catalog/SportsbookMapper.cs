@@ -25,6 +25,9 @@ namespace CompeTournament.Backend.Betting.Catalog
             var dto = new EventDetailDto
             {
                 Venue = sportEvent.Venue,
+                Distance = sportEvent.Distance,
+                Surface = sportEvent.Surface,
+                Conditions = sportEvent.Conditions,
                 HalfHomeScore = sportEvent.HalfHomeScore,
                 HalfAwayScore = sportEvent.HalfAwayScore,
                 FirstHomeScore = sportEvent.FirstHomeScore,
@@ -35,6 +38,13 @@ namespace CompeTournament.Backend.Betting.Catalog
                     Number = e.Number,
                     Name = e.Competitor.Name,
                     Detail = e.Detail,
+                    Jockey = e.Jockey,
+                    Trainer = e.Trainer,
+                    Weight = e.Weight,
+                    Gate = e.Gate,
+                    Equipment = e.Equipment,
+                    Interest = e.Interest ?? e.Number.ToString(),
+                    Excluded = e.Excluded,
                     Color = e.Competitor.Color,
                     Status = e.Status,
                     Position = e.Position
@@ -100,6 +110,7 @@ namespace CompeTournament.Backend.Betting.Catalog
             dto.Clock = sportEvent.Clock;
             dto.Progress = sportEvent.Progress;
             dto.Suspended = sportEvent.Suspended;
+            dto.SuspendReason = sportEvent.SuspendReason;
             dto.IsVirtual = sportEvent.Competition.IsVirtual;
             dto.EntrantsCount = sportEvent.Entrants?.Count ?? 0;
             dto.MarketsCount = sportEvent.Markets?.Count(m => m.Type != MarketType.Builder) ?? 0;

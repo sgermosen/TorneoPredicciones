@@ -71,12 +71,12 @@ namespace CompeTournament.Backend.Betting.Events
             var graded = false;
             var saved = await ChangeAsync(eventId, sportEvent =>
             {
-                if (sportEvent.Status != EventStatus.Scheduled && sportEvent.Status != EventStatus.Live)
+                if (sportEvent.Status == EventStatus.Finished || sportEvent.Status == EventStatus.Cancelled)
                 {
                     return ServiceResult.Fail(ServiceError.Conflict, "El evento ya terminó.");
                 }
 
-                if (sportEvent.Status == EventStatus.Scheduled)
+                if (sportEvent.Status != EventStatus.Live)
                 {
                     sportEvent.Status = EventStatus.Live;
                     sportEvent.StartedAt = update.StartedAt ?? Now();
@@ -210,7 +210,7 @@ namespace CompeTournament.Backend.Betting.Events
             return await SettleAsync(eventId, saved);
         }
 
-        public Task<ServiceResult> PostponeAsync(int eventId, DateTime startsAt)
+        public Task<ServiceResult> PostponeAsync(int eventId, DateTime? startsAt)
         {
             return ChangeAsync(eventId, sportEvent =>
             {
@@ -219,8 +219,8 @@ namespace CompeTournament.Backend.Betting.Events
                     return ServiceResult.Fail(ServiceError.Conflict, "El evento ya terminó.");
                 }
 
-                sportEvent.StartsAt = startsAt;
-                sportEvent.Status = EventStatus.Scheduled;
+                sportEvent.StartsAt = startsAt ?? sportEvent.StartsAt;
+                sportEvent.Status = startsAt == null ? EventStatus.Postponed : EventStatus.Scheduled;
                 return ServiceResult.Ok();
             });
         }
@@ -232,6 +232,7 @@ namespace CompeTournament.Backend.Betting.Events
                 if (marketId == null)
                 {
                     sportEvent.Suspended = suspended;
+                    sportEvent.SuspendReason = suspended ? reason ?? "Suspendido por el organizador" : null;
                     return ServiceResult.Ok();
                 }
 
@@ -268,7 +269,7 @@ namespace CompeTournament.Backend.Betting.Events
             });
         }
 
-        public async Task<ServiceResult> ScratchAsync(int eventId, int entrantId)
+        public async Task<ServiceResult> ScratchAsync(int eventId, int entrantId, bool runsAnyway = false)
         {
             return await ChangeAsync(eventId, sportEvent =>
             {
@@ -283,7 +284,8 @@ namespace CompeTournament.Backend.Betting.Events
                     return ServiceResult.Fail(ServiceError.Conflict, "El evento ya empezó.");
                 }
 
-                entrant.Status = EntrantStatus.Scratched;
+                entrant.Excluded = runsAnyway;
+                entrant.Status = runsAnyway ? EntrantStatus.Active : EntrantStatus.Scratched;
                 entrant.ScratchedAt = Now();
                 entrant.Deduction = Scratches.Deduction(sportEvent, entrantId);
                 foreach (var selection in sportEvent.Markets.SelectMany(m => m.Selections).Where(s => s.EntrantId == entrantId))
@@ -427,7 +429,7 @@ namespace CompeTournament.Backend.Betting.Events
                 return;
             }
 
-            var runners = sportEvent.Entrants.Where(e => e.Status != EntrantStatus.Scratched).ToList();
+            var runners = sportEvent.Entrants.Where(e => e.Status != EntrantStatus.Scratched && !e.Excluded).ToList();
             var updated = EloRating.UpdateRace(
                 runners.Select(r => r.Competitor.Rating).ToList(),
                 runners.Select(r => r.Position ?? runners.Count).ToList());

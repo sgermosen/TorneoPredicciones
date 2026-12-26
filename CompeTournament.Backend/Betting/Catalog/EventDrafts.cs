@@ -32,6 +32,12 @@ namespace CompeTournament.Backend.Betting.Catalog
 
     public class RaceDraft : EventDraft
     {
+        public int? Distance { get; set; }
+
+        public string Surface { get; set; }
+
+        public string Conditions { get; set; }
+
         public List<RunnerDraft> Runners { get; set; } = new List<RunnerDraft>();
     }
 
@@ -42,5 +48,19 @@ namespace CompeTournament.Backend.Betting.Catalog
         public int Number { get; set; }
 
         public string Detail { get; set; }
+
+        public string Jockey { get; set; }
+
+        public string Trainer { get; set; }
+
+        public decimal? Weight { get; set; }
+
+        public int? Gate { get; set; }
+
+        public string Equipment { get; set; }
+
+        public string Interest { get; set; }
+
+        public bool Excluded { get; set; }
     }
 }

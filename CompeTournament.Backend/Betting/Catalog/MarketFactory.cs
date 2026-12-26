@@ -70,7 +70,7 @@ namespace CompeTournament.Backend.Betting.Catalog
 
         private static List<Market> Race(SportEvent sportEvent, SportProfile profile)
         {
-            var runners = sportEvent.Entrants.Where(e => e.Status == EntrantStatus.Active).OrderBy(e => e.Number).ToList();
+            var runners = sportEvent.Entrants.Where(e => e.Status == EntrantStatus.Active && !e.Excluded).OrderBy(e => e.Number).ToList();
             var markets = new List<Market> { Field(MarketType.RaceWinner, profile.WinnerName, 1, runners, true) };
 
             foreach (var places in profile.Places.Where(p => p < runners.Count))

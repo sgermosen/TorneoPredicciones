@@ -6,6 +6,12 @@ namespace CompeTournament.Shared.Sportsbook
     {
         public string Venue { get; set; }
 
+        public int? Distance { get; set; }
+
+        public string Surface { get; set; }
+
+        public string Conditions { get; set; }
+
         public int? HalfHomeScore { get; set; }
 
         public int? HalfAwayScore { get; set; }

@@ -573,6 +573,24 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Equipment")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("Excluded")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("Gate")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Interest")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<string>("Jockey")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<int>("Number")
                         .HasColumnType("int");
 
@@ -587,6 +605,13 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<string>("Trainer")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<decimal?>("Weight")
+                        .HasColumnType("decimal(6,2)");
 
                     b.HasKey("Id");
 
@@ -1561,12 +1586,19 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Property<int>("CompetitionId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Conditions")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("Distance")
+                        .HasColumnType("int");
 
                     b.Property<string>("ExternalId")
                         .HasMaxLength(60)
@@ -1630,6 +1662,14 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<string>("Surface")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SuspendReason")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("Suspended")
                         .HasColumnType("bit");
