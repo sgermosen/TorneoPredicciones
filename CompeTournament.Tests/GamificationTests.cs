@@ -71,7 +71,7 @@ namespace CompeTournament.Tests
             await api.SavePredictionAsync(new PredictionRequest { MatchId = 2, LocalPoints = 0, VisitorPoints = 0, IsBanker = true });
 
             var mine = await api.GetMyPredictionsAsync(1);
-            Assert.Single(mine.Where(p => p.IsBanker));
+            Assert.Single(mine, p => p.IsBanker);
             Assert.Equal(2, mine.Single(p => p.IsBanker).MatchId);
         }
     }

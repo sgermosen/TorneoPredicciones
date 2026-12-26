@@ -117,7 +117,7 @@ namespace CompeTournament.Tests
         [Fact]
         public void GroupDetail_ShareText_IncludesRankingAndCode()
         {
-            var vm = new GroupDetailViewModel(null, new FakeNavigationService());
+            var vm = new GroupDetailViewModel(null!, new FakeNavigationService());
             vm.Group = new GroupDetailDto { Name = "Peña Test" };
             vm.Leaderboard.Add(new LeaderboardEntryDto { FullName = "Ana", Points = 9 });
             vm.Leaderboard.Add(new LeaderboardEntryDto { FullName = "Luis", Points = 4 });
@@ -159,7 +159,7 @@ namespace CompeTournament.Tests
         [Fact]
         public void GroupDetail_RuleTexts_ReflectGroupSettings()
         {
-            var vm = new GroupDetailViewModel(null, new FakeNavigationService());
+            var vm = new GroupDetailViewModel(null!, new FakeNavigationService());
 
             vm.Group = new GroupDetailDto { IsPublic = false, CreditsEnabled = true, PredictionCost = 2 };
             Assert.Equal("Torneo privado: solo por invitación.", vm.VisibilityText);

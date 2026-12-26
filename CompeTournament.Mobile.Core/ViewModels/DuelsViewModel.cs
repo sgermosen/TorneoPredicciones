@@ -13,7 +13,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
     {
         public int MatchId { get; set; }
 
-        public string Label { get; set; }
+        public string Label { get; set; } = string.Empty;
     }
 
     public partial class DuelsViewModel : BaseViewModel

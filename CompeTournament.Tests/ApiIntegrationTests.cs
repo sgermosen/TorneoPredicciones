@@ -53,7 +53,7 @@ namespace CompeTournament.Tests
             Assert.Equal(HttpStatusCode.OK, login.StatusCode);
 
             var token = await login.Content.ReadFromJsonAsync<TokenResponse>();
-            Assert.False(string.IsNullOrWhiteSpace(token.Token));
+            Assert.False(string.IsNullOrWhiteSpace(token!.Token));
             Assert.Equal(email, token.User.Email);
         }
 
@@ -77,12 +77,12 @@ namespace CompeTournament.Tests
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             var groups = await client.GetFromJsonAsync<List<GroupDto>>("/api/groups");
-            Assert.NotEmpty(groups);
-            var group = groups.First();
+            Assert.NotEmpty(groups!);
+            var group = groups!.First();
             Assert.True(group.IsMember);
 
             var detail = await client.GetFromJsonAsync<GroupDetailDto>($"/api/groups/{group.Id}");
-            Assert.NotEmpty(detail.Matches);
+            Assert.NotEmpty(detail!.Matches);
             Assert.NotEmpty(detail.Standings);
 
             var openMatch = detail.Matches.First(m => m.IsOpen);
@@ -96,12 +96,12 @@ namespace CompeTournament.Tests
             Assert.Equal(HttpStatusCode.OK, prediction.StatusCode);
 
             var saved = await prediction.Content.ReadFromJsonAsync<PredictionDto>();
-            Assert.Equal(openMatch.Id, saved.MatchId);
+            Assert.Equal(openMatch.Id, saved!.MatchId);
             Assert.Equal(2, saved.LocalPoints);
             Assert.Equal(1, saved.VisitorPoints);
 
             var mine = await client.GetFromJsonAsync<List<PredictionDto>>("/api/predictions/mine");
-            Assert.Contains(mine, p => p.MatchId == openMatch.Id);
+            Assert.Contains(mine!, p => p.MatchId == openMatch.Id);
         }
 
         [Fact]
@@ -126,7 +126,7 @@ namespace CompeTournament.Tests
             var adminToken = await LoginAsync(adminClient, "admin@example.com", "Torneo2026");
             adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
             var detail = await adminClient.GetFromJsonAsync<GroupDetailDto>("/api/groups/1");
-            var openMatch = detail.Matches.First(m => m.IsOpen);
+            var openMatch = detail!.Matches.First(m => m.IsOpen);
 
             var prediction = await client.PostAsJsonAsync("/api/predictions", new PredictionRequest
             {
@@ -146,7 +146,7 @@ namespace CompeTournament.Tests
             });
             login.EnsureSuccessStatusCode();
             var token = await login.Content.ReadFromJsonAsync<TokenResponse>();
-            return token.Token;
+            return token!.Token;
         }
     }
 }

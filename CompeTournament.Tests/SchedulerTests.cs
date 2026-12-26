@@ -13,7 +13,7 @@ namespace CompeTournament.Tests
     public class FakeResultsProvider : IMatchResultsProvider
     {
         public Task<MatchScore> TryGetResultAsync(int matchId) =>
-            Task.FromResult(matchId == 1 ? new MatchScore { LocalPoints = 1, VisitorPoints = 0 } : null);
+            Task.FromResult(matchId == 1 ? new MatchScore { LocalPoints = 1, VisitorPoints = 0 } : null!);
     }
 
     public class AutoCloseFactory : ApiFactory

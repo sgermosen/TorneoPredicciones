@@ -11,9 +11,9 @@ namespace CompeTournament.Mobile.Core.ViewModels
         private readonly ITokenStore _tokenStore;
         private readonly ISession _session;
         private readonly INavigationService _navigation;
-        private readonly IDeviceTokenRegistrar _deviceTokenRegistrar;
+        private readonly IDeviceTokenRegistrar? _deviceTokenRegistrar;
 
-        public LoginViewModel(IApiClient apiClient, ITokenStore tokenStore, ISession session, INavigationService navigation, IDeviceTokenRegistrar deviceTokenRegistrar = null)
+        public LoginViewModel(IApiClient apiClient, ITokenStore tokenStore, ISession session, INavigationService navigation, IDeviceTokenRegistrar? deviceTokenRegistrar = null)
         {
             _apiClient = apiClient;
             _tokenStore = tokenStore;
