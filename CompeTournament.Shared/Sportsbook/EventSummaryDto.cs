@@ -47,6 +47,8 @@ namespace CompeTournament.Shared.Sportsbook
 
         public int EntrantsCount { get; set; }
 
+        public List<EntrantDto> Finishers { get; set; } = new List<EntrantDto>();
+
         public int MarketsCount { get; set; }
 
         public List<MarketDto> MainMarkets { get; set; } = new List<MarketDto>();

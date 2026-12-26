@@ -97,6 +97,26 @@ function dayKey(date) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: preferences.get().timeZone }).format(date);
 }
 
+export function today() {
+    return dayKey(new Date());
+}
+
+export function moveDay(key, days) {
+    const date = new Date(`${key}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+export function dayRange(key) {
+    return { from: startOfDay(key), to: startOfDay(moveDay(key, 1)) };
+}
+
+function startOfDay(key) {
+    const midnight = new Date(`${key}T00:00:00Z`).getTime();
+    const shown = new Intl.DateTimeFormat('sv-SE', { timeZone: preferences.get().timeZone, dateStyle: 'short', timeStyle: 'medium' }).format(midnight);
+    return new Date(2 * midnight - new Date(`${shown.replace(' ', 'T')}Z`).getTime()).toISOString();
+}
+
 export function time(value) {
     return parts(new Date(value), { hour: 'numeric', minute: '2-digit' });
 }

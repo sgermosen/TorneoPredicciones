@@ -122,6 +122,7 @@ function SideNav() {
                 <${SideLink} to="/app" icon="home" exact>Inicio</${SideLink}>
                 <${SideLink} to="/app/en-vivo" icon="broadcast" count=${live}>En vivo</${SideLink}>
                 <${SideLink} to="/app/carreras" icon="horse">Carreras</${SideLink}>
+                <${SideLink} to="/app/resultados" icon="clipboard-list">Resultados</${SideLink}>
                 <${SideLink} to="/app/jugadas" icon="ticket">Mis jugadas</${SideLink}>
             </ul>
             <h2>Deportes</h2>

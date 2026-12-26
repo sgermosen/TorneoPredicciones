@@ -189,6 +189,27 @@ namespace CompeTournament.Tests
             Assert.False(retry.Succeeded);
         }
 
+        [Fact]
+        public async Task Results_of_a_day_show_the_podium_and_the_cancelled_events()
+        {
+            var raceId = await _factory.RaceAsync(6, startsInHours: -50);
+            var matchId = await _factory.MatchAsync(startsInHours: -50);
+            var otherDayId = await _factory.MatchAsync(startsInHours: -80);
+            var race = await _factory.EventAsync(raceId);
+            await _factory.EventsAsync(e => e.FinishAsync(raceId, race.Order(5, 2, 6)));
+            await _factory.EventsAsync(e => e.VoidAsync(matchId, "lluvia"));
+            await _factory.EventsAsync(e => e.FinishAsync(otherDayId, new EventResultRequest { HomeScore = 4, AwayScore = 1 }));
+
+            var client = await _factory.ClientForAsync(TestApi.Player1);
+            var from = DateTime.UtcNow.AddHours(-60).ToString("O");
+            var to = DateTime.UtcNow.AddHours(-40).ToString("O");
+            var page = await client.GetAsync<PagedResult<EventSummaryDto>>($"/api/sportsbook/events?finished=true&from={from}&to={to}&pageSize=50");
+
+            Assert.Equal(new[] { 5, 2, 6 }, page.Items.Single(e => e.Id == raceId).Finishers.Select(f => f.Number));
+            Assert.Equal(EventStatus.Cancelled, page.Items.Single(e => e.Id == matchId).Status);
+            Assert.DoesNotContain(page.Items, e => e.Id == otherDayId);
+        }
+
         [Theory]
         [InlineData(1.25, 75)]
         [InlineData(2.0, 45)]

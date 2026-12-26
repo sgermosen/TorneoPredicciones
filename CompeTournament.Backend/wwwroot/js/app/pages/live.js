@@ -1,11 +1,12 @@
 import { html, useEffect, useMemo, useState } from '../core/dom.js';
 import { useApi } from '../core/api.js';
 import { onEvent } from '../core/events.js';
-import { useTitle } from '../core/router.js';
+import { Link, useTitle } from '../core/router.js';
 import { sportIcon } from '../core/sports.js';
 import { Tabs } from '../ui/controls.js';
 import { EventCard } from '../ui/events.js';
 import { Empty, Loader } from '../ui/feedback.js';
+import { Icon } from '../ui/icon.js';
 
 export default function Live() {
     useTitle('En vivo');
@@ -31,7 +32,10 @@ export default function Live() {
     }, [events.data, sports.data]);
 
     return html`
-        <h1 class="page-title">En vivo</h1>
+        <header class="page-header">
+            <h1 class="page-title">En vivo</h1>
+            <${Link} to="/app/resultados" class="link">Resultados<${Icon} name="chevron-right" size=${16} /></${Link}>
+        </header>
         <${Loader} request=${events} lines=${3} height=${160}>
             ${data => data.items.length === 0
                 ? html`<${Empty} icon="broadcast" title="Nada en vivo ahora mismo">Vuelve cuando empiece un partido o revisa lo que viene en Inicio.</${Empty}>`

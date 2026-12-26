@@ -110,7 +110,7 @@ namespace CompeTournament.Backend.Betting.Catalog
                 .Include(e => e.Competition).ThenInclude(c => c.Sport)
                 .Include(e => e.Home)
                 .Include(e => e.Away)
-                .Include(e => e.Entrants)
+                .Include(e => e.Entrants).ThenInclude(r => r.Competitor)
                 .Include(e => e.Markets).ThenInclude(m => m.Selections)
                 .AsNoTracking()
                 .AsSplitQuery()
@@ -121,7 +121,7 @@ namespace CompeTournament.Backend.Betting.Catalog
         private IQueryable<SportEvent> Filter(string userId, EventQuery query)
         {
             var events = query.Finished
-                ? _access.VisibleTo(userId).Where(e => e.Status == EventStatus.Finished)
+                ? _access.VisibleTo(userId).Where(e => e.Status == EventStatus.Finished || e.Status == EventStatus.Cancelled)
                 : OpenTo(userId);
 
             if (query.Live)

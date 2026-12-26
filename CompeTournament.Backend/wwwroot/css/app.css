@@ -575,6 +575,26 @@ option { background: var(--surface); color: var(--text); }
 .input-group { display: flex; gap: 8px; }
 .input-group .input { flex: 1; min-width: 0; font-size: 20px; text-transform: uppercase; }
 
+.day-picker { display: flex; align-items: center; gap: 2px; }
+.day-picker label { display: flex; align-items: center; gap: 10px; }
+.day-picker label span { min-width: 74px; font-weight: 600; text-align: right; }
+.day-picker .input { width: 150px; }
+.day-picker .icon-button:disabled { opacity: .35; }
+.result-group { margin-top: var(--s5); }
+.result-competition { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font: 600 18px/1.2 var(--font-condensed); }
+.result-competition .icon { color: var(--muted); }
+.result { display: grid; grid-template-columns: 92px minmax(0, 1fr) 112px 18px; align-items: center; gap: var(--s4); padding: 12px 0; border-bottom: 1px solid var(--line); }
+@media (hover: hover) { .result:hover { background: var(--raised); } }
+.result > .icon { color: var(--muted); }
+.result-time { display: grid; justify-items: start; gap: 5px; color: var(--muted); font-size: 14px; }
+.result-sides { display: grid; gap: 6px; }
+.result-side { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+.result-side strong { margin-left: auto; font: 600 20px/1 var(--font-condensed); font-variant-numeric: tabular-nums; }
+.result-side.is-winner { color: var(--text); font-weight: 600; }
+.result-side.is-winner strong { font-weight: 700; }
+.result-position { width: 26px; font-variant-numeric: tabular-nums; }
+.result-notes { display: grid; gap: 4px; color: var(--muted); font-size: 14px; text-align: right; }
+
 .only-small { display: none; }
 
 @media (min-width: 1180px) {
@@ -620,6 +640,11 @@ option { background: var(--surface); color: var(--text); }
 
 @media (max-width: 480px) {
     .brand span { display: none; }
+    .day-picker { width: 100%; justify-content: space-between; }
+    .result { grid-template-columns: minmax(0, 1fr) 18px; gap: 8px var(--s3); }
+    .result-time, .result-sides, .result-notes { grid-column: 1; }
+    .result-time, .result-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; text-align: left; }
+    .result > .icon { grid-area: 1 / 2 / span 3; }
     .card { padding: 14px 12px; border-radius: 16px; }
     .match-grid.has-2 { grid-template-columns: minmax(0, 1fr) repeat(2, 70px); }
     .match-grid.has-3 { grid-template-columns: minmax(0, 1fr) repeat(3, 61px); gap: 4px; }

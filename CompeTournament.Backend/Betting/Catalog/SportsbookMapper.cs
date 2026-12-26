@@ -8,6 +8,8 @@ namespace CompeTournament.Backend.Betting.Catalog
 
     public static class SportsbookMapper
     {
+        private const int PodiumSize = 3;
+
         public static EventSummaryDto ToSummaryDto(this SportEvent sportEvent)
         {
             var dto = new EventSummaryDto();
@@ -32,23 +34,7 @@ namespace CompeTournament.Backend.Betting.Catalog
                 HalfAwayScore = sportEvent.HalfAwayScore,
                 FirstHomeScore = sportEvent.FirstHomeScore,
                 FirstAwayScore = sportEvent.FirstAwayScore,
-                Entrants = sportEvent.Entrants.OrderBy(e => e.Position ?? int.MaxValue).ThenBy(e => e.Number).Select(e => new EntrantDto
-                {
-                    Id = e.Id,
-                    Number = e.Number,
-                    Name = e.Competitor.Name,
-                    Detail = e.Detail,
-                    Jockey = e.Jockey,
-                    Trainer = e.Trainer,
-                    Weight = e.Weight,
-                    Gate = e.Gate,
-                    Equipment = e.Equipment,
-                    Interest = e.Interest ?? e.Number.ToString(),
-                    Excluded = e.Excluded,
-                    Color = e.Competitor.Color,
-                    Status = e.Status,
-                    Position = e.Position
-                }).ToList(),
+                Entrants = sportEvent.Entrants.OrderBy(e => e.Position ?? int.MaxValue).ThenBy(e => e.Number).Select(ToDto).ToList(),
                 Markets = sportEvent.Markets
                     .Where(m => m.Type != MarketType.Builder)
                     .OrderByDescending(m => m.IsMain)
@@ -114,7 +100,29 @@ namespace CompeTournament.Backend.Betting.Catalog
             dto.IsVirtual = sportEvent.Competition.IsVirtual;
             dto.HomeFirst = SportProfiles.Get(sportEvent.Competition.Sport.Code).HomeFirst;
             dto.EntrantsCount = sportEvent.Entrants?.Count ?? 0;
+            dto.Finishers = sportEvent.Entrants?.Where(e => e.Position <= PodiumSize).OrderBy(e => e.Position).ThenBy(e => e.Number).Select(ToDto).ToList();
             dto.MarketsCount = sportEvent.Markets?.Count(m => m.Type != MarketType.Builder) ?? 0;
+        }
+
+        private static EntrantDto ToDto(EventEntrant entrant)
+        {
+            return new EntrantDto
+            {
+                Id = entrant.Id,
+                Number = entrant.Number,
+                Name = entrant.Competitor.Name,
+                Detail = entrant.Detail,
+                Jockey = entrant.Jockey,
+                Trainer = entrant.Trainer,
+                Weight = entrant.Weight,
+                Gate = entrant.Gate,
+                Equipment = entrant.Equipment,
+                Interest = entrant.Interest ?? entrant.Number.ToString(),
+                Excluded = entrant.Excluded,
+                Color = entrant.Competitor.Color,
+                Status = entrant.Status,
+                Position = entrant.Position
+            };
         }
 
         private static CompetitorDto ToDto(Competitor competitor)
