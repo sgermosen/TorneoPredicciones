@@ -6,7 +6,11 @@ namespace CompeTournament.Shared.Notifications
     {
         public int Id { get; set; }
 
+        public NotificationCategory Category { get; set; }
+
         public string Body { get; set; }
+
+        public string Link { get; set; }
 
         public bool IsRead { get; set; }
 

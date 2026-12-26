@@ -37,7 +37,7 @@ namespace CompeTournament.Backend.Helpers
             _logger = logger;
         }
 
-        public async Task SendAsync(IEnumerable<string> tokens, string message)
+        public async Task SendAsync(IEnumerable<string> tokens, NotificationMessage message)
         {
             var recipients = (tokens ?? Enumerable.Empty<string>())
                 .Where(t => !string.IsNullOrWhiteSpace(t))
@@ -78,7 +78,8 @@ namespace CompeTournament.Backend.Helpers
                     message = new
                     {
                         token,
-                        notification = new { title, body = message }
+                        notification = new { title, body = message.Body },
+                        data = new { category = message.Category.ToString(), link = message.Link ?? string.Empty }
                     }
                 };
 

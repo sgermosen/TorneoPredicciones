@@ -6,6 +6,7 @@ namespace CompeTournament.Backend.Helpers
     using CompeTournament.Backend.Realtime;
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Live;
+    using CompeTournament.Shared.Notifications;
     using CompeTournament.Shared.Plays;
     using CompeTournament.Shared.Scoring;
     using CompeTournament.Shared.Tournaments;
@@ -56,9 +57,11 @@ namespace CompeTournament.Backend.Helpers
                 .Include(m => m.Visitor)
                 .FirstAsync(m => m.Id == matchId);
 
-            foreach (var players in earned.GroupBy(e => e.Value, e => $"userId:{e.Key}"))
+            foreach (var players in earned.GroupBy(e => e.Value, e => e.Key))
             {
-                await _notificationService.NotifyAsync(players.ToList(), ResultMessage(match, players.Key));
+                await _notificationService.NotifyAsync(
+                    players,
+                    new NotificationMessage(NotificationCategory.Results, ResultMessage(match, players.Key), $"groups/{match.GroupId}"));
             }
 
             await BroadcastAsync(match.GroupId, match.Id, localPoints, visitorPoints);

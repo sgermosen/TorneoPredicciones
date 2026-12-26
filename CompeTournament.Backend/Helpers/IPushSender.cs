@@ -5,6 +5,6 @@ namespace CompeTournament.Backend.Helpers
 
     public interface IPushSender
     {
-        Task SendAsync(IEnumerable<string> tokens, string message);
+        Task SendAsync(IEnumerable<string> tokens, NotificationMessage message);
     }
 }

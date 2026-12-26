@@ -11,6 +11,7 @@ namespace CompeTournament.Backend.Betting.Bets
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Betting;
     using CompeTournament.Shared.Bets;
+    using CompeTournament.Shared.Notifications;
     using CompeTournament.Shared.Plays;
     using CompeTournament.Shared.Sportsbook;
     using CompeTournament.Shared.Wallets;
@@ -337,9 +338,10 @@ namespace CompeTournament.Backend.Betting.Bets
                 if (closed.Succeeded)
                 {
                     await _notifier.WalletChangedAsync(item.ApplicationUserId);
-                    await _notifications.NotifyAsync(
-                        new[] { $"userId:{item.ApplicationUserId}" },
-                        $"Cerramos tu jugada {closed.Value.Code} en {closed.Value.CashedOut:N0} fichas, como pediste.");
+                    await _notifications.NotifyAsync(item.ApplicationUserId, new NotificationMessage(
+                        NotificationCategory.Bets,
+                        $"Cerramos tu jugada {closed.Value.Code} en {closed.Value.CashedOut:N0} fichas, como pediste.",
+                        $"bets/{closed.Value.Code}"));
                 }
             }
         }
@@ -608,7 +610,7 @@ namespace CompeTournament.Backend.Betting.Bets
                 : null;
             if (message != null)
             {
-                await _notifications.NotifyAsync(new[] { $"userId:{bet.ApplicationUserId}" }, message);
+                await _notifications.NotifyAsync(bet.ApplicationUserId, new NotificationMessage(NotificationCategory.Bets, message, $"bets/{bet.Code}"));
             }
         }
 

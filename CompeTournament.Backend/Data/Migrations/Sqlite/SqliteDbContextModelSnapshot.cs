@@ -968,6 +968,9 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Category")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -978,6 +981,10 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -996,6 +1003,23 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.HasIndex("CreatedBy");
 
                     b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.NotificationSetting", b =>
+                {
+                    b.Property<string>("ApplicationUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Push")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ApplicationUserId", "Category");
+
+                    b.ToTable("NotificationSettings");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.OddsChange", b =>
@@ -2298,6 +2322,17 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.Navigation("ApplicationUser");
 
                     b.Navigation("CreatedUser");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.NotificationSetting", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.ApplicationUser", "ApplicationUser")
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ApplicationUser");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.OddsChange", b =>

@@ -1,6 +1,8 @@
 namespace CompeTournament.Backend.Controllers.Api
 {
     using CompeTournament.Backend.Data;
+    using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Helpers;
     using CompeTournament.Shared.Notifications;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.EntityFrameworkCore;
@@ -12,6 +14,8 @@ namespace CompeTournament.Backend.Controllers.Api
     [Route("api/notifications")]
     public class NotificationsApiController : ApiControllerBase
     {
+        private const int MaxNotifications = 200;
+
         private readonly ApplicationDbContext _context;
 
         public NotificationsApiController(ApplicationDbContext context)
@@ -20,24 +24,48 @@ namespace CompeTournament.Backend.Controllers.Api
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<NotificationDto>>> Mine()
+        public async Task<ActionResult<IEnumerable<NotificationDto>>> Mine(NotificationCategory? category = null)
         {
             var userId = CurrentUserId;
 
             var notifications = await _context.Notifications.AsNoTracking()
-                .Where(n => n.ApplicationUserId == userId)
+                .Where(n => n.ApplicationUserId == userId && (category == null || n.Category == category))
                 .OrderByDescending(n => n.CreatedAt)
                 .ThenByDescending(n => n.Id)
-                .Select(n => new NotificationDto
-                {
-                    Id = n.Id,
-                    Body = n.Body,
-                    IsRead = n.ReadAt != null,
-                    CreatedAt = n.CreatedAt
-                })
+                .Take(MaxNotifications)
                 .ToListAsync();
 
-            return Ok(notifications);
+            return Ok(notifications.Select(n => n.ToDto()));
+        }
+
+        [HttpGet("settings")]
+        public async Task<ActionResult<IEnumerable<NotificationSettingDto>>> Settings()
+        {
+            var userId = CurrentUserId;
+            var saved = await _context.NotificationSettings.Where(s => s.ApplicationUserId == userId).ToDictionaryAsync(s => s.Category, s => s.Push);
+
+            return Ok(NotificationMapper.Names.Select(c => new NotificationSettingDto
+            {
+                Category = c.Key,
+                Name = c.Value,
+                Push = saved.TryGetValue(c.Key, out var push) ? push : c.Key != NotificationCategory.Promotions
+            }));
+        }
+
+        [HttpPut("settings")]
+        public async Task<IActionResult> SaveSetting(NotificationSettingDto request)
+        {
+            var userId = CurrentUserId;
+            var setting = await _context.NotificationSettings.FirstOrDefaultAsync(s => s.ApplicationUserId == userId && s.Category == request.Category);
+            if (setting == null)
+            {
+                setting = new NotificationSetting { ApplicationUserId = userId, Category = request.Category };
+                _context.NotificationSettings.Add(setting);
+            }
+
+            setting.Push = request.Push;
+            await _context.SaveChangesAsync();
+            return NoContent();
         }
 
         [HttpGet("unread-count")]

@@ -5,6 +5,8 @@ namespace CompeTournament.Backend.Helpers
 
     public interface INotificationService
     {
-        Task NotifyAsync(IEnumerable<string> tags, string message);
+        Task NotifyAsync(IEnumerable<string> userIds, NotificationMessage message);
+
+        Task NotifyAsync(string userId, NotificationMessage message);
     }
 }
