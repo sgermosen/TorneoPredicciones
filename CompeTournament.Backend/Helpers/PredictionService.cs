@@ -2,6 +2,7 @@ namespace CompeTournament.Backend.Helpers
 {
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Tournaments;
     using Microsoft.EntityFrameworkCore;
     using System;
@@ -12,16 +13,28 @@ namespace CompeTournament.Backend.Helpers
     {
         private readonly ApplicationDbContext _context;
         private readonly IGroupAccessService _groupAccess;
+        private readonly IGroupCreditsService _credits;
+        private readonly ITransactionRunner _transactions;
         private readonly TimeProvider _clock;
 
-        public PredictionService(ApplicationDbContext context, IGroupAccessService groupAccess, TimeProvider clock)
+        public PredictionService(
+            ApplicationDbContext context,
+            IGroupAccessService groupAccess,
+            IGroupCreditsService credits,
+            ITransactionRunner transactions,
+            TimeProvider clock)
         {
             _context = context;
             _groupAccess = groupAccess;
+            _credits = credits;
+            _transactions = transactions;
             _clock = clock;
         }
 
-        public async Task<ServiceResult<PredictionDto>> SaveAsync(string userId, PredictionRequest request)
+        public Task<ServiceResult<PredictionDto>> SaveAsync(string userId, PredictionRequest request) =>
+            _transactions.RunAsync(() => SaveCoreAsync(userId, request));
+
+        private async Task<ServiceResult<PredictionDto>> SaveCoreAsync(string userId, PredictionRequest request)
         {
             var match = await _context.Matches
                 .Include(m => m.Group)
@@ -49,19 +62,17 @@ namespace CompeTournament.Backend.Helpers
             {
                 if (match.Group.CreditsEnabled && match.Group.PredictionCost > 0)
                 {
-                    if (member.Credits < match.Group.PredictionCost)
+                    var payment = await _credits.PostAsync(match.GroupId, userId, new WalletMovement
+                    {
+                        Amount = -match.Group.PredictionCost,
+                        Reason = WalletReasons.Spent,
+                        Reference = $"match:{match.Id}",
+                        Key = $"prediction:{match.Id}:{userId}"
+                    });
+                    if (!payment.Succeeded)
                     {
                         return ServiceResult<PredictionDto>.Fail(ServiceError.Invalid, "No tienes suficientes fichas para predecir en este torneo.");
                     }
-
-                    member.Credits -= match.Group.PredictionCost;
-                    _context.CreditTransactions.Add(new CreditTransaction
-                    {
-                        GroupUserId = member.Id,
-                        Amount = -match.Group.PredictionCost,
-                        BalanceAfter = member.Credits,
-                        Reason = "Spent"
-                    });
                 }
 
                 prediction = new Prediction { MatchId = request.MatchId };

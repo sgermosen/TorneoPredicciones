@@ -3,7 +3,9 @@ namespace CompeTournament.Backend.Controllers.Api
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Backend.Helpers;
+    using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Tournaments;
+    using CompeTournament.Shared.Wallets;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.EntityFrameworkCore;
     using System;
@@ -18,6 +20,7 @@ namespace CompeTournament.Backend.Controllers.Api
         private readonly IJornadaRecapGenerator _recapGenerator;
         private readonly IUserHelper _userHelper;
         private readonly IGroupAccessService _groupAccess;
+        private readonly IGroupCreditsService _credits;
         private readonly TimeProvider _clock;
 
         public GroupsApiController(
@@ -25,12 +28,14 @@ namespace CompeTournament.Backend.Controllers.Api
             IJornadaRecapGenerator recapGenerator,
             IUserHelper userHelper,
             IGroupAccessService groupAccess,
+            IGroupCreditsService credits,
             TimeProvider clock)
         {
             _context = context;
             _recapGenerator = recapGenerator;
             _userHelper = userHelper;
             _groupAccess = groupAccess;
+            _credits = credits;
             _clock = clock;
         }
 
@@ -104,7 +109,7 @@ namespace CompeTournament.Backend.Controllers.Api
             });
             await _context.SaveChangesAsync();
 
-            await GrantInitialCreditsIfNeededAsync(group.Id, userId);
+            await _credits.GrantInitialAsync(group.Id, userId);
 
             var created = await _context.Groups
                 .Include(g => g.TournamentType)
@@ -178,7 +183,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 CanManage = CanManageOwnedBy(group.CreatedBy),
                 IsPublic = group.IsPublic,
                 CreditsEnabled = group.CreditsEnabled,
-                MyCredits = membership?.Credits ?? 0,
+                MyCredits = await _credits.GetBalanceAsync(id, userId),
                 PredictionCost = group.PredictionCost,
                 PredictionCutoffMinutes = group.PredictionCutoffMinutes,
                 Matches = matches.Select(m => m.ToDto(predictions.FirstOrDefault(p => p.MatchId == m.Id), group.PredictionCutoffMinutes, now)).ToList(),
@@ -300,7 +305,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 group.GroupUsers.Add(membership);
             }
 
-            await GrantInitialCreditsIfNeededAsync(group.Id, userId);
+            await _credits.GrantInitialAsync(group.Id, userId);
 
             return Ok(MapGroup(group, userId));
         }
@@ -407,6 +412,8 @@ namespace CompeTournament.Backend.Controllers.Api
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
 
+            var balances = await _credits.GetBalancesAsync(id);
+
             return Ok(group.GroupUsers
                 .OrderByDescending(gu => gu.IsAccepted && !gu.IsBlocked)
                 .ThenByDescending(gu => gu.Points)
@@ -415,7 +422,7 @@ namespace CompeTournament.Backend.Controllers.Api
                     UserId = gu.ApplicationUserId,
                     FullName = gu.ApplicationUser != null ? gu.ApplicationUser.FullName : null,
                     Points = gu.Points,
-                    Credits = gu.Credits,
+                    Credits = balances.GetValueOrDefault(gu.ApplicationUserId),
                     IsAccepted = gu.IsAccepted,
                     IsBlocked = gu.IsBlocked
                 })
@@ -446,7 +453,7 @@ namespace CompeTournament.Backend.Controllers.Api
             member.IsAccepted = true;
             await _context.SaveChangesAsync();
 
-            await GrantInitialCreditsIfNeededAsync(id, userId);
+            await _credits.GrantInitialAsync(id, userId);
 
             return NoContent();
         }
@@ -534,14 +541,14 @@ namespace CompeTournament.Backend.Controllers.Api
                 await _context.SaveChangesAsync();
             }
 
-            await GrantInitialCreditsIfNeededAsync(id, user.Id);
+            await _credits.GrantInitialAsync(id, user.Id);
 
             return Ok(new LeaderboardEntryDto
             {
                 UserId = user.Id,
                 FullName = user.FullName,
                 Points = membership.Points,
-                Credits = membership.Credits,
+                Credits = await _credits.GetBalanceAsync(id, user.Id),
                 IsAccepted = membership.IsAccepted,
                 IsBlocked = membership.IsBlocked
             });
@@ -809,7 +816,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return BadRequest(new { message = "Este torneo no tiene fichas activadas." });
             }
 
-            var member = await _context.GroupUsers
+            var member = await _context.GroupUsers.AsNoTracking()
                 .Include(gu => gu.ApplicationUser)
                 .FirstOrDefaultAsync(gu => gu.GroupId == id && gu.ApplicationUserId == userId);
             if (member == null)
@@ -817,27 +824,23 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound(new { message = "La persona no es miembro de este torneo." });
             }
 
-            if (member.Credits + request.Amount < 0)
+            var result = await _credits.PostAsync(id, userId, new WalletMovement
+            {
+                Amount = request.Amount,
+                Reason = WalletReasons.AdminAdjustment,
+                Reference = $"group:{id}"
+            });
+            if (!result.Succeeded)
             {
                 return BadRequest(new { message = "La persona no tiene suficientes fichas para ese ajuste." });
             }
-
-            member.Credits += request.Amount;
-            _context.CreditTransactions.Add(new CreditTransaction
-            {
-                GroupUserId = member.Id,
-                Amount = request.Amount,
-                BalanceAfter = member.Credits,
-                Reason = "AdminAdjustment"
-            });
-            await _context.SaveChangesAsync();
 
             return Ok(new LeaderboardEntryDto
             {
                 UserId = member.ApplicationUserId,
                 FullName = member.ApplicationUser != null ? member.ApplicationUser.FullName : null,
                 Points = member.Points,
-                Credits = member.Credits,
+                Credits = result.Value.BalanceAfter,
                 IsAccepted = member.IsAccepted,
                 IsBlocked = member.IsBlocked
             });
@@ -866,17 +869,17 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound(new { message = "No eres miembro de este torneo." });
             }
 
-            var history = await _context.CreditTransactions.AsNoTracking()
-                .Where(ct => ct.GroupUserId == member.Id)
-                .OrderByDescending(ct => ct.CreatedAt)
-                .ThenByDescending(ct => ct.Id)
-                .Select(ct => new CreditTransactionDto
+            var history = await _context.WalletEntries.AsNoTracking()
+                .Where(e => e.Wallet.Kind == WalletKind.Group && e.Wallet.ScopeId == id && e.Wallet.ApplicationUserId == userId)
+                .OrderByDescending(e => e.CreatedAt)
+                .ThenByDescending(e => e.Id)
+                .Select(e => new CreditTransactionDto
                 {
-                    Id = ct.Id,
-                    Amount = ct.Amount,
-                    BalanceAfter = ct.BalanceAfter,
-                    Reason = ct.Reason,
-                    CreatedAt = ct.CreatedAt
+                    Id = e.Id,
+                    Amount = e.Amount,
+                    BalanceAfter = e.BalanceAfter,
+                    Reason = e.Reason,
+                    CreatedAt = e.CreatedAt
                 })
                 .ToListAsync();
 
@@ -885,39 +888,6 @@ namespace CompeTournament.Backend.Controllers.Api
 
         private ObjectResult PrivateGroup() =>
             StatusCode(403, new { message = "Este torneo es privado; necesitas una invitación." });
-
-        private async Task GrantInitialCreditsIfNeededAsync(int groupId, string userId)
-        {
-            var group = await _context.Groups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == groupId);
-            if (group == null || !group.CreditsEnabled || group.InitialCredits <= 0)
-            {
-                return;
-            }
-
-            var member = await _context.GroupUsers
-                .FirstOrDefaultAsync(gu => gu.GroupId == groupId && gu.ApplicationUserId == userId);
-            if (member == null || !member.IsAccepted || member.IsBlocked)
-            {
-                return;
-            }
-
-            var alreadyGranted = await _context.CreditTransactions
-                .AnyAsync(ct => ct.GroupUserId == member.Id && ct.Reason == "InitialGrant");
-            if (alreadyGranted)
-            {
-                return;
-            }
-
-            member.Credits += group.InitialCredits;
-            _context.CreditTransactions.Add(new CreditTransaction
-            {
-                GroupUserId = member.Id,
-                Amount = group.InitialCredits,
-                BalanceAfter = member.Credits,
-                Reason = "InitialGrant"
-            });
-            await _context.SaveChangesAsync();
-        }
 
         private static GroupDto MapGroup(Group group, string userId)
         {

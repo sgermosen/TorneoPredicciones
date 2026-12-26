@@ -2,6 +2,8 @@ namespace CompeTournament.Backend.Controllers.Api
 {
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Helpers;
+    using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Tournaments;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.EntityFrameworkCore;
@@ -13,10 +15,14 @@ namespace CompeTournament.Backend.Controllers.Api
     public class RedemptionsApiController : ApiControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly IGroupCreditsService _credits;
+        private readonly ITransactionRunner _transactions;
 
-        public RedemptionsApiController(ApplicationDbContext context)
+        public RedemptionsApiController(ApplicationDbContext context, IGroupCreditsService credits, ITransactionRunner transactions)
         {
             _context = context;
+            _credits = credits;
+            _transactions = transactions;
         }
 
         [HttpGet("redemption-items")]
@@ -144,7 +150,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return BadRequest(new { message = "Este torneo no tiene fichas activadas." });
             }
 
-            var member = await _context.GroupUsers
+            var member = await _context.GroupUsers.AsNoTracking()
                 .Include(gu => gu.ApplicationUser)
                 .FirstOrDefaultAsync(gu => gu.GroupId == groupId && gu.ApplicationUserId == userId && gu.IsAccepted && !gu.IsBlocked);
             if (member == null)
@@ -152,54 +158,8 @@ namespace CompeTournament.Backend.Controllers.Api
                 return Forbid();
             }
 
-            var item = await _context.RedemptionItems
-                .FirstOrDefaultAsync(ri => ri.Id == request.RedemptionItemId && ri.GroupId == groupId);
-            if (item == null)
-            {
-                return NotFound(new { message = "El premio no existe en este torneo." });
-            }
-
-            if (!item.Active)
-            {
-                return BadRequest(new { message = "Ese premio no está disponible." });
-            }
-
-            if (item.Stock.HasValue && item.Stock.Value <= 0)
-            {
-                return BadRequest(new { message = "Ese premio está agotado." });
-            }
-
-            if (member.Credits < item.CostCredits)
-            {
-                return BadRequest(new { message = "No tienes suficientes fichas para canjear este premio." });
-            }
-
-            member.Credits -= item.CostCredits;
-            _context.CreditTransactions.Add(new CreditTransaction
-            {
-                GroupUserId = member.Id,
-                Amount = -item.CostCredits,
-                BalanceAfter = member.Credits,
-                Reason = "Redeemed"
-            });
-
-            if (item.Stock.HasValue)
-            {
-                item.Stock = item.Stock.Value - 1;
-            }
-
-            var redemption = new Redemption
-            {
-                GroupUserId = member.Id,
-                RedemptionItemId = item.Id,
-                CostCredits = item.CostCredits,
-                Status = "Requested",
-                DeliveryInfo = string.IsNullOrWhiteSpace(request.DeliveryInfo) ? null : request.DeliveryInfo.Trim()
-            };
-            _context.Redemptions.Add(redemption);
-            await _context.SaveChangesAsync();
-
-            return Ok(MapRedemption(redemption, item, member.ApplicationUserId, member.ApplicationUser != null ? member.ApplicationUser.FullName : null));
+            var result = await _transactions.RunAsync(() => RedeemAsync(groupId, member, request));
+            return FromResult(result);
         }
 
         [HttpGet("redemptions/mine")]
@@ -309,11 +269,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return BadRequest(new { message = "Ese canje ya fue procesado." });
             }
 
-            Refund(redemption);
-            redemption.Status = "Rejected";
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            return FromResult(await _transactions.RunAsync(() => ReturnAsync(groupId, redemptionId, "Rejected")));
         }
 
         [HttpPost("redemptions/{redemptionId:int}/cancel")]
@@ -340,33 +296,85 @@ namespace CompeTournament.Backend.Controllers.Api
                 return BadRequest(new { message = "Ese canje ya fue procesado." });
             }
 
-            Refund(redemption);
-            redemption.Status = "Cancelled";
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            return FromResult(await _transactions.RunAsync(() => ReturnAsync(groupId, redemptionId, "Cancelled")));
         }
 
-        private void Refund(Redemption redemption)
+        private async Task<ServiceResult<RedemptionDto>> RedeemAsync(int groupId, GroupUser member, RedeemRequest request)
         {
-            var member = redemption.GroupUser;
-            if (member != null)
+            var item = await _context.RedemptionItems
+                .FirstOrDefaultAsync(ri => ri.Id == request.RedemptionItemId && ri.GroupId == groupId);
+            if (item == null)
             {
-                member.Credits += redemption.CostCredits;
-                _context.CreditTransactions.Add(new CreditTransaction
-                {
-                    GroupUserId = member.Id,
-                    Amount = redemption.CostCredits,
-                    BalanceAfter = member.Credits,
-                    Reason = "Refund"
-                });
+                return ServiceResult<RedemptionDto>.Fail(ServiceError.NotFound, "El premio no existe en este torneo.");
             }
 
-            var item = redemption.RedemptionItem;
-            if (item != null && item.Stock.HasValue)
+            if (!item.Active)
             {
-                item.Stock = item.Stock.Value + 1;
+                return ServiceResult<RedemptionDto>.Fail(ServiceError.Invalid, "Ese premio no está disponible.");
             }
+
+            if (item.Stock.HasValue && item.Stock.Value <= 0)
+            {
+                return ServiceResult<RedemptionDto>.Fail(ServiceError.Invalid, "Ese premio está agotado.");
+            }
+
+            if (item.Stock.HasValue)
+            {
+                item.Stock = item.Stock.Value - 1;
+            }
+
+            var redemption = new Redemption
+            {
+                GroupUserId = member.Id,
+                RedemptionItemId = item.Id,
+                CostCredits = item.CostCredits,
+                Status = "Requested",
+                DeliveryInfo = string.IsNullOrWhiteSpace(request.DeliveryInfo) ? null : request.DeliveryInfo.Trim()
+            };
+            _context.Redemptions.Add(redemption);
+            await _context.SaveChangesAsync();
+
+            var payment = await _credits.PostAsync(groupId, member.ApplicationUserId, new WalletMovement
+            {
+                Amount = -item.CostCredits,
+                Reason = WalletReasons.Redeemed,
+                Description = item.Name,
+                Reference = $"redemption:{redemption.Id}",
+                Key = $"redemption:{redemption.Id}:payment"
+            });
+            if (!payment.Succeeded)
+            {
+                return ServiceResult<RedemptionDto>.Fail(ServiceError.Invalid, "No tienes suficientes fichas para canjear este premio.");
+            }
+
+            return ServiceResult<RedemptionDto>.Ok(MapRedemption(redemption, item, member.ApplicationUserId, member.ApplicationUser?.FullName));
+        }
+
+        private async Task<ServiceResult> ReturnAsync(int groupId, int redemptionId, string status)
+        {
+            var redemption = await _context.Redemptions
+                .Include(r => r.RedemptionItem)
+                .Include(r => r.GroupUser)
+                .FirstAsync(r => r.Id == redemptionId);
+            if (redemption.Status != "Requested")
+            {
+                return ServiceResult.Fail(ServiceError.Invalid, "Ese canje ya fue procesado.");
+            }
+
+            redemption.Status = status;
+            if (redemption.RedemptionItem.Stock.HasValue)
+            {
+                redemption.RedemptionItem.Stock = redemption.RedemptionItem.Stock.Value + 1;
+            }
+
+            return await _credits.PostAsync(groupId, redemption.GroupUser.ApplicationUserId, new WalletMovement
+            {
+                Amount = redemption.CostCredits,
+                Reason = WalletReasons.Refund,
+                Description = redemption.RedemptionItem.Name,
+                Reference = $"redemption:{redemption.Id}",
+                Key = $"redemption:{redemption.Id}:refund"
+            });
         }
 
         private static RedemptionItemDto MapItem(RedemptionItem item)

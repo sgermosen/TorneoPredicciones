@@ -27,7 +27,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
         private string? _groupName;
 
         [ObservableProperty]
-        private int _myCredits;
+        private long _myCredits;
 
         [ObservableProperty]
         private string? _successMessage;

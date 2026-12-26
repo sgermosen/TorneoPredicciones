@@ -4,11 +4,11 @@ namespace CompeTournament.Shared.Tournaments
 
     public class CreditTransactionDto
     {
-        public int Id { get; set; }
+        public long Id { get; set; }
 
-        public int Amount { get; set; }
+        public long Amount { get; set; }
 
-        public int BalanceAfter { get; set; }
+        public long BalanceAfter { get; set; }
 
         public string Reason { get; set; }
 

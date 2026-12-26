@@ -4,6 +4,7 @@ using CompeTournament.Backend.Helpers;
 using CompeTournament.Backend.Persistence.Contracts;
 using CompeTournament.Backend.Persistence.Implementations;
 using CompeTournament.Backend.Realtime;
+using CompeTournament.Backend.Wallets;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -143,6 +144,9 @@ namespace CompeTournament.Backend
             builder.Services.AddScoped<IUserHelper, UserHelper>();
             builder.Services.AddScoped<IMailHelper, MailHelper>();
             builder.Services.AddScoped<ITokenService, TokenService>();
+            builder.Services.AddScoped<ITransactionRunner, TransactionRunner>();
+            builder.Services.AddScoped<IWalletService, WalletService>();
+            builder.Services.AddScoped<IGroupCreditsService, GroupCreditsService>();
             builder.Services.AddScoped<IGroupAccessService, GroupAccessService>();
             builder.Services.AddScoped<IPredictionService, PredictionService>();
             builder.Services.AddScoped<IMatchClosingService, MatchClosingService>();

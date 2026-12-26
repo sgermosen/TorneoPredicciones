@@ -41,6 +41,8 @@
             modelBuilder.ApplyConfiguration(new GroupConfig());
             modelBuilder.ApplyConfiguration(new GroupUserConfig());
             modelBuilder.ApplyConfiguration(new PredictionConfig());
+            modelBuilder.ApplyConfiguration(new WalletConfig());
+            modelBuilder.ApplyConfiguration(new WalletEntryConfig());
             //registering the configurations for all the classes
             //  new ApplicationUserConfig(modelBuilder.Entity<ApplicationUser>());
             // new OwnerConfig(modelBuilder.Entity<Owner>());
@@ -69,7 +71,8 @@
         public DbSet<GroupUser> GroupUsers { get; set; }
         public DbSet<Team> Teams { get; set; }
         public DbSet<Match> Matches { get; set; }
-        public DbSet<CreditTransaction> CreditTransactions { get; set; }
+        public DbSet<Wallet> Wallets { get; set; }
+        public DbSet<WalletEntry> WalletEntries { get; set; }
         public DbSet<RedemptionItem> RedemptionItems { get; set; }
         public DbSet<Redemption> Redemptions { get; set; }
         public DbSet<Notification> Notifications { get; set; }

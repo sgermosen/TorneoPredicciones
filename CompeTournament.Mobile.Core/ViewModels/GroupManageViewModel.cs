@@ -37,7 +37,7 @@ namespace CompeTournament.Mobile.Core.ViewModels
         private bool _creditsEnabled;
 
         [ObservableProperty]
-        private int _myCredits;
+        private long _myCredits;
 
         [ObservableProperty]
         private string _inviteEmail = string.Empty;

@@ -1,6 +1,7 @@
 ﻿namespace CompeTournament.Backend.Data
 {
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Wallets;
     using Helpers;
     using Microsoft.AspNetCore.Identity;
     using Microsoft.Extensions.Configuration;
@@ -14,14 +15,21 @@
     {
         private readonly ApplicationDbContext _context;
         private readonly IUserHelper _userHelper;
+        private readonly IGroupCreditsService _credits;
         private readonly IConfiguration _configuration;
         private readonly IHostEnvironment _environment;
         private readonly Random _random;
 
-        public SeedDb(ApplicationDbContext context, IUserHelper userHelper, IConfiguration configuration, IHostEnvironment environment)
+        public SeedDb(
+            ApplicationDbContext context,
+            IUserHelper userHelper,
+            IGroupCreditsService credits,
+            IConfiguration configuration,
+            IHostEnvironment environment)
         {
             _context = context;
             _userHelper = userHelper;
+            _credits = credits;
             _configuration = configuration;
             _environment = environment;
             _random = new Random();
@@ -42,7 +50,7 @@
             {
                 AddTounamentType("Por marcador (fútbol, béisbol, baloncesto)");
                 AddTounamentType("Un solo ganador (boxeo, parchís, votaciones)");
-                AddTounamentType("Por posiciones (ciclismo, natación, lotería)");
+                AddTounamentType("Por posiciones (caballos, autos, ciclismo)");
                 await _context.SaveChangesAsync();
             }
 
@@ -194,8 +202,7 @@
                     ApplicationUserId = owner.Id,
                     IsAccepted = true,
                     IsBlocked = false,
-                    Points = 0,
-                    Credits = group.InitialCredits
+                    Points = 0
                 }
             };
 
@@ -210,8 +217,7 @@
                         ApplicationUserId = player.Id,
                         IsAccepted = true,
                         IsBlocked = false,
-                        Points = 0,
-                        Credits = group.InitialCredits
+                        Points = 0
                     });
                 }
             }
@@ -220,15 +226,8 @@
 
             foreach (var member in members)
             {
-                _context.CreditTransactions.Add(new CreditTransaction
-                {
-                    GroupUserId = member.Id,
-                    Amount = group.InitialCredits,
-                    BalanceAfter = group.InitialCredits,
-                    Reason = "InitialGrant"
-                });
+                await _credits.GrantInitialAsync(group.Id, member.ApplicationUserId);
             }
-            await _context.SaveChangesAsync();
 
             foreach (var member in members)
             {

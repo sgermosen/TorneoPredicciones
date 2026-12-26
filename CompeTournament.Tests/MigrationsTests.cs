@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CompeTournament.Backend.Data;
 using CompeTournament.Backend.Data.Entities;
+using CompeTournament.Shared.Wallets;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -75,7 +76,7 @@ namespace CompeTournament.Tests
                     "INSERT INTO TournamentTypes (Id, Name, Active) VALUES (1, 'Por marcador', 1)",
                     "INSERT INTO Statuses (Id, Name, Active) VALUES (1, 'Pendiente de iniciar', 1)",
                     "INSERT INTO Groups (Id, Name, Active, Deleted, IsPublic, CreditsEnabled, InitialCredits, PredictionCost, InviteCode, TournamentTypeId) VALUES (1, 'Uno', 1, 0, 1, 1, 0, 0, 'CODIGO', 1), (2, 'Dos', 1, 0, 1, 1, 0, 0, 'CODIGO', 1)",
-                    "INSERT INTO GroupUsers (Id, Active, Deleted, GroupId, ApplicationUserId, IsAccepted, IsBlocked, Points, Credits) VALUES (1, 1, 0, 1, 'u1', 1, 0, 3, 10), (2, 1, 0, 1, 'u1', 1, 0, 0, 0)",
+                    "INSERT INTO GroupUsers (Id, Active, Deleted, GroupId, ApplicationUserId, IsAccepted, IsBlocked, Points, Credits) VALUES (1, 1, 0, 1, 'u1', 1, 0, 3, 12), (2, 1, 0, 1, 'u1', 1, 0, 0, 0)",
                     "INSERT INTO CreditTransactions (Id, Active, Deleted, GroupUserId, Amount, BalanceAfter) VALUES (1, 1, 0, 1, 5, 5), (2, 1, 0, 2, 5, 5)",
                     "INSERT INTO Leagues (Id, Name, Active, Deleted, GroupId) VALUES (1, 'Liga', 1, 0, 1)",
                     "INSERT INTO Teams (Id, Name, Active, Deleted, LeagueId) VALUES (1, 'A', 1, 0, 1), (2, 'B', 1, 0, 1)",
@@ -95,6 +96,40 @@ namespace CompeTournament.Tests
                 Assert.Equal(2, (await context.Predictions.SingleAsync()).LocalPoints);
                 Assert.Equal("CODIGO", (await context.Groups.FirstAsync(g => g.Id == 1)).InviteCode);
                 Assert.Null((await context.Groups.FirstAsync(g => g.Id == 2)).InviteCode);
+            }
+        }
+
+        [Fact]
+        public async Task Migrate_moves_group_credits_to_the_wallet_ledger()
+        {
+            using (var context = CreateContext())
+            {
+                await context.GetService<IMigrator>().MigrateAsync("GroupRules");
+                foreach (var sql in new[]
+                {
+                    "INSERT INTO Users (Id, Name, Lastname, EmailConfirmed, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount) VALUES ('u1', 'Ana', 'Pérez', 1, 0, 0, 0, 0), ('u2', 'Luis', 'Gómez', 1, 0, 0, 0, 0)",
+                    "INSERT INTO TournamentTypes (Id, Name, Active) VALUES (1, 'Por posiciones (ciclismo, natación, lotería)', 1)",
+                    "INSERT INTO Groups (Id, Name, Active, Deleted, IsPublic, CreditsEnabled, InitialCredits, PredictionCost, PredictionCutoffMinutes, InviteCode, TournamentTypeId) VALUES (7, 'Peña', 1, 0, 1, 1, 0, 0, 0, 'CODIGO', 1)",
+                    "INSERT INTO GroupUsers (Id, Active, Deleted, GroupId, ApplicationUserId, IsAccepted, IsBlocked, Points, Credits) VALUES (1, 1, 0, 7, 'u1', 1, 0, 3, 12), (2, 1, 0, 7, 'u2', 1, 0, 0, 0)",
+                    "INSERT INTO CreditTransactions (Id, Active, Deleted, GroupUserId, Amount, BalanceAfter, Reason, CreatedAt) VALUES (1, 1, 0, 1, 15, 15, 'InitialGrant', '2026-12-20 10:00:00'), (2, 1, 0, 1, -5, 10, 'Spent', '2026-12-21 10:00:00')"
+                })
+                {
+                    await context.Database.ExecuteSqlRawAsync(sql);
+                }
+            }
+
+            using (var context = CreateContext())
+            {
+                await Migrate(context);
+
+                var wallet = await context.Wallets.Include(w => w.Entries).SingleAsync();
+                Assert.Equal("u1", wallet.ApplicationUserId);
+                Assert.Equal(WalletKind.Group, wallet.Kind);
+                Assert.Equal(7, wallet.ScopeId);
+                Assert.Equal(12, wallet.Balance);
+                Assert.Equal(12, wallet.Entries.Sum(e => e.Amount));
+                Assert.Equal(new[] { "InitialGrant", "Spent", "AdminAdjustment" }, wallet.Entries.OrderBy(e => e.Id).Select(e => e.Reason));
+                Assert.DoesNotContain("loter", (await context.TournamentTypes.SingleAsync()).Name);
             }
         }
 

@@ -24,7 +24,7 @@ namespace CompeTournament.Shared.Tournaments
 
         public bool CreditsEnabled { get; set; }
 
-        public int MyCredits { get; set; }
+        public long MyCredits { get; set; }
 
         public int PredictionCost { get; set; }
 

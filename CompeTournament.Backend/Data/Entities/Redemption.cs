@@ -16,6 +16,7 @@ namespace CompeTournament.Backend.Data.Entities
 
         public int CostCredits { get; set; }
 
+        [ConcurrencyCheck]
         [StringLength(20)]
         public string Status { get; set; }
 

@@ -8,7 +8,7 @@ namespace CompeTournament.Shared.Tournaments
 
         public int Points { get; set; }
 
-        public int Credits { get; set; }
+        public long Credits { get; set; }
 
         public bool IsAccepted { get; set; }
 

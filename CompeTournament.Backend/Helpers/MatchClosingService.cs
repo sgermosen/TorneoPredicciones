@@ -3,6 +3,7 @@ namespace CompeTournament.Backend.Helpers
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Backend.Realtime;
+    using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Live;
     using CompeTournament.Shared.Scoring;
     using CompeTournament.Shared.Tournaments;
@@ -16,12 +17,18 @@ namespace CompeTournament.Backend.Helpers
     public class MatchClosingService : IMatchClosingService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IGroupCreditsService _credits;
         private readonly INotificationService _notificationService;
         private readonly IHubContext<TournamentHub> _hub;
 
-        public MatchClosingService(ApplicationDbContext context, INotificationService notificationService, IHubContext<TournamentHub> hub)
+        public MatchClosingService(
+            ApplicationDbContext context,
+            IGroupCreditsService credits,
+            INotificationService notificationService,
+            IHubContext<TournamentHub> hub)
         {
             _context = context;
+            _credits = credits;
             _notificationService = notificationService;
             _hub = hub;
         }
@@ -137,13 +144,12 @@ namespace CompeTournament.Backend.Helpers
 
                         if (group != null && group.CreditsEnabled)
                         {
-                            userGroup.Credits += points;
-                            _context.CreditTransactions.Add(new CreditTransaction
+                            await _credits.PostAsync(match.GroupId, prediction.CreatedBy, new WalletMovement
                             {
-                                GroupUserId = userGroup.Id,
                                 Amount = points,
-                                BalanceAfter = userGroup.Credits,
-                                Reason = "Earned"
+                                Reason = WalletReasons.Earned,
+                                Reference = $"match:{match.Id}",
+                                Key = $"match:{match.Id}:earned:{prediction.CreatedBy}"
                             });
                         }
 
