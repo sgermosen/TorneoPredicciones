@@ -65,7 +65,7 @@ namespace CompeTournament.Backend.Controllers.Api
 
             if (notification.ReadAt == null)
             {
-                notification.ReadAt = DateTime.Now;
+                notification.ReadAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
             }
 
@@ -83,7 +83,7 @@ namespace CompeTournament.Backend.Controllers.Api
 
             if (unread.Count > 0)
             {
-                var now = DateTime.Now;
+                var now = DateTime.UtcNow;
                 foreach (var notification in unread)
                 {
                     notification.ReadAt = now;

@@ -9,7 +9,22 @@ namespace CompeTournament.Tests
 {
     public class ApiFactory : WebApplicationFactory<Program>
     {
-        private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"ct-test-{Guid.NewGuid():N}.db");
+        private static readonly Lazy<string> SeededDatabase = new(CreateSeededDatabase);
+
+        private readonly string _dbPath;
+        private readonly bool _keepDatabase;
+
+        public ApiFactory()
+        {
+            _dbPath = NewDatabasePath();
+            File.Copy(SeededDatabase.Value, _dbPath);
+        }
+
+        private ApiFactory(string dbPath)
+        {
+            _dbPath = dbPath;
+            _keepDatabase = true;
+        }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -25,10 +40,25 @@ namespace CompeTournament.Tests
         {
             base.Dispose(disposing);
             SqliteConnection.ClearAllPools();
-            if (File.Exists(_dbPath))
+            if (!_keepDatabase && File.Exists(_dbPath))
             {
                 File.Delete(_dbPath);
             }
         }
+
+        private static string CreateSeededDatabase()
+        {
+            var path = NewDatabasePath();
+            using (var factory = new ApiFactory(path))
+            {
+                factory.CreateClient().Dispose();
+            }
+
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => File.Delete(path);
+            return path;
+        }
+
+        private static string NewDatabasePath() =>
+            Path.Combine(Path.GetTempPath(), $"ct-test-{Guid.NewGuid():N}.db");
     }
 }

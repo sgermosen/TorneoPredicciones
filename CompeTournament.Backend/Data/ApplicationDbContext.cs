@@ -14,9 +14,14 @@
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         private readonly ICurrentUserFactory _currentUser;
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ICurrentUserFactory currentUser = null) : base(options)
+        public ApplicationDbContext(DbContextOptions options, ICurrentUserFactory currentUser = null) : base(options)
         {
             _currentUser = currentUser;
+        }
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -113,7 +118,7 @@
 
                 if (entity != null)
                 {
-                    var date = DateTime.Now;
+                    var date = DateTime.UtcNow;
                     string userId = user.UserId;
 
                     if (entry.State == EntityState.Added)

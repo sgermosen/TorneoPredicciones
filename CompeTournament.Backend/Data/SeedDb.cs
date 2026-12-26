@@ -29,8 +29,6 @@
 
         public async Task SeedAsync()
         {
-               await _context.Database.EnsureCreatedAsync();
-
             if (!_context.Statuses.Any())
             {
                 AddStatus("Pendiente de iniciar");

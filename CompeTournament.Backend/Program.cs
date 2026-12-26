@@ -123,21 +123,21 @@ namespace CompeTournament.Backend
             });
 
             var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
-            builder.Services.AddDbContext<ApplicationDbContext>(options =>
+            if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
             {
-                if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
-                {
-                    options.UseSqlServer(builder.Configuration.GetConnectionString("SqlServerCnn"));
-                }
-                else
-                {
-                    options.UseSqlite(builder.Configuration.GetConnectionString("SqliteCnn"));
-                }
-            });
+                builder.Services.AddDbContext<ApplicationDbContext, SqlServerDbContext>(options =>
+                    options.UseSqlServer(builder.Configuration.GetConnectionString("SqlServerCnn")));
+            }
+            else
+            {
+                builder.Services.AddDbContext<ApplicationDbContext, SqliteDbContext>(options =>
+                    options.UseSqlite(builder.Configuration.GetConnectionString("SqliteCnn")));
+            }
 
             var timeZoneId = builder.Configuration["Tournament:TimeZone"] ?? "America/Santo_Domingo";
             builder.Services.AddSingleton(TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
 
+            builder.Services.AddTransient<DatabaseMigrator>();
             builder.Services.AddTransient<SeedDb>();
             builder.Services.AddScoped<IUserHelper, UserHelper>();
             builder.Services.AddScoped<IMailHelper, MailHelper>();
@@ -304,6 +304,8 @@ namespace CompeTournament.Backend
         private static async Task SeedAsync(WebApplication app)
         {
             using var scope = app.Services.CreateScope();
+            var migrator = scope.ServiceProvider.GetRequiredService<DatabaseMigrator>();
+            await migrator.MigrateAsync();
             var seeder = scope.ServiceProvider.GetRequiredService<SeedDb>();
             await seeder.SeedAsync();
         }

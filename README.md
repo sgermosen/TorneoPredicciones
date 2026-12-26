@@ -59,12 +59,21 @@ móvil en **.NET MAUI**.
 Todo el backend y la lógica del cliente están cubiertos por pruebas
 automatizadas (integración de API, tiempo real y ViewModels).
 
-## Nota sobre el esquema de base de datos
+## Esquema de base de datos
 
-El esquema se materializa con `EnsureCreated` a partir del modelo (igual que en
-el diseño original), lo que mantiene el desarrollo y las pruebas sin fricción y
-funciona con SQLite y SQL Server. Para producción con control de versiones del
-esquema se recomienda añadir migraciones de EF Core por proveedor.
+El esquema se versiona con migraciones de EF Core, una serie por proveedor:
+`Data/Migrations/Sqlite` y `Data/Migrations/SqlServer`. Se aplican solas al
+iniciar. Si la base venía de una versión anterior creada con `EnsureCreated`, se
+marca la migración `Initial` como aplicada y se conservan los datos.
+
+Al cambiar una entidad hay que generar la migración en los dos proveedores (una
+prueba falla si falta alguna):
+
+```bash
+cd CompeTournament.Backend
+dotnet ef migrations add NombreDelCambio --context SqliteDbContext -o Data/Migrations/Sqlite
+dotnet ef migrations add NombreDelCambio --context SqlServerDbContext -o Data/Migrations/SqlServer
+```
 
 ## Requisitos
 
