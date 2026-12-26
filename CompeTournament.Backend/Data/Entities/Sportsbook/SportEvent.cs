@@ -24,6 +24,9 @@ namespace CompeTournament.Backend.Data.Entities
         [StringLength(200)]
         public string Name { get; set; }
 
+        [StringLength(1000)]
+        public string SearchText { get; set; }
+
         public EventFormat Format { get; set; }
 
         public EventStatus Status { get; set; }

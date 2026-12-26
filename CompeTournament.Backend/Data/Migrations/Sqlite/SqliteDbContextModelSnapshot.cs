@@ -599,6 +599,40 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.ToTable("EventEntrants");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Favorite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApplicationUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId", "Kind", "Key")
+                        .IsUnique();
+
+                    b.ToTable("Favorites");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Group", b =>
                 {
                     b.Property<int>("Id")
@@ -1593,6 +1627,10 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SearchText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("SettledAt")
                         .HasColumnType("TEXT");
 
@@ -2257,6 +2295,17 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.Navigation("Competitor");
 
                     b.Navigation("SportEvent");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Favorite", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.ApplicationUser", "ApplicationUser")
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ApplicationUser");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Group", b =>

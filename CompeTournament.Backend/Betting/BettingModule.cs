@@ -31,6 +31,9 @@ namespace CompeTournament.Backend.Betting
             services.AddTransient<CatalogSeeder>();
             services.AddScoped<IEventFactory, EventFactory>();
             services.AddScoped<IEventAccessService, EventAccessService>();
+            services.AddScoped<ISportsbookReader, SportsbookReader>();
+            services.AddScoped<IEventInsightsService, EventInsightsService>();
+            services.AddScoped<IFavoriteService, FavoriteService>();
             services.AddScoped<IEventService, EventService>();
             services.AddSingleton<ISportsbookNotifier, SportsbookNotifier>();
             return services;

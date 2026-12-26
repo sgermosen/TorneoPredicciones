@@ -61,4 +61,12 @@ namespace CompeTournament.Backend.Data.Configurations
             builder.HasIndex(x => new { x.SelectionId, x.ChangedAt });
         }
     }
+
+    public class FavoriteConfig : IEntityTypeConfiguration<Favorite>
+    {
+        public void Configure(EntityTypeBuilder<Favorite> builder)
+        {
+            builder.HasIndex(x => new { x.ApplicationUserId, x.Kind, x.Key }).IsUnique();
+        }
+    }
 }

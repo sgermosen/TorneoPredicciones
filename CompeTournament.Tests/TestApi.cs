@@ -36,6 +36,18 @@ namespace CompeTournament.Tests
             return await action(scope.ServiceProvider);
         }
 
+        public static Task<string> CreatePlayerAsync(this WebApplicationFactory<Backend.Program> factory)
+        {
+            return factory.InScopeAsync(async services =>
+            {
+                var email = $"persona-{Guid.NewGuid():N}@example.com";
+                var users = services.GetRequiredService<IUserHelper>();
+                await users.AddUserAsync(new ApplicationUser { Name = "Persona", Lastname = "De Prueba", Email = email, UserName = email }, "Torneo2026");
+                await users.AddUserToRoleAsync(await users.GetUserByEmailAsync(email), "User");
+                return email;
+            });
+        }
+
         public static Task<string> UserIdAsync(this WebApplicationFactory<Backend.Program> factory, string email) =>
             factory.InScopeAsync(services =>
                 Task.FromResult(services.GetRequiredService<ApplicationDbContext>().Users.Single(u => u.Email == email).Id));

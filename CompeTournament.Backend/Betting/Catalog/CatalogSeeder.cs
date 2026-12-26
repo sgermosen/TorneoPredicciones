@@ -3,6 +3,7 @@ namespace CompeTournament.Backend.Betting.Catalog
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
     using Microsoft.EntityFrameworkCore;
+    using System.Linq;
     using System.Threading.Tasks;
 
     public class CatalogSeeder
@@ -38,7 +39,25 @@ namespace CompeTournament.Backend.Betting.Catalog
                 });
             }
 
+            await DescribeEventsAsync();
             await _context.SaveChangesAsync();
+        }
+
+        private async Task DescribeEventsAsync()
+        {
+            var events = await _context.SportEvents
+                .Include(e => e.Competition).ThenInclude(c => c.Sport)
+                .Include(e => e.Home)
+                .Include(e => e.Away)
+                .Include(e => e.Entrants).ThenInclude(e => e.Competitor)
+                .AsSplitQuery()
+                .Where(e => e.SearchText == null)
+                .ToListAsync();
+
+            foreach (var sportEvent in events)
+            {
+                sportEvent.SearchText = EventSearch.Describe(sportEvent);
+            }
         }
     }
 }

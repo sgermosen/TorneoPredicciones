@@ -1,5 +1,8 @@
 namespace CompeTournament.Shared.Betting
 {
+    using System.Text.Json.Serialization;
+
+    [JsonConverter(typeof(JsonStringEnumConverter<LegStatus>))]
     public enum LegStatus
     {
         Open,

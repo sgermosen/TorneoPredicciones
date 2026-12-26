@@ -10,6 +10,8 @@ namespace CompeTournament.Shared.Sportsbook
 
         public int? GroupId { get; set; }
 
+        public EventFormat? Format { get; set; }
+
         public bool Live { get; set; }
 
         public bool Finished { get; set; }

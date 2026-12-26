@@ -86,6 +86,7 @@ namespace CompeTournament.Backend.Betting.Catalog
                 selection.History = new List<OddsChange> { new OddsChange { Odds = selection.Odds, ChangedAt = Now() } };
             }
 
+            sportEvent.SearchText = EventSearch.Describe(sportEvent);
             _context.SportEvents.Add(sportEvent);
             return sportEvent;
         }

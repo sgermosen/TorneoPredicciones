@@ -5,6 +5,7 @@ using CompeTournament.Backend.Data;
 using CompeTournament.Backend.Extensions;
 using CompeTournament.Backend.Groups;
 using CompeTournament.Backend.Helpers;
+using CompeTournament.Backend.Home;
 using CompeTournament.Backend.Jobs;
 using CompeTournament.Backend.Persistence.Contracts;
 using CompeTournament.Backend.Persistence.Implementations;
@@ -171,6 +172,7 @@ namespace CompeTournament.Backend
             builder.Services.AddPlays();
             builder.Services.AddJobs(builder.Configuration);
             builder.Services.AddBetting(builder.Configuration);
+            builder.Services.AddScoped<IHomeService, HomeService>();
 
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddScoped<ITournamentTypeRepository, TournamentTypeRepository>();
