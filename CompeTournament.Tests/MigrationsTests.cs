@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CompeTournament.Backend.Data;
 using CompeTournament.Backend.Data.Entities;
+using CompeTournament.Shared.Groups;
 using CompeTournament.Shared.Wallets;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -92,7 +93,9 @@ namespace CompeTournament.Tests
             {
                 await Migrate(context);
 
-                Assert.Equal(1, (await context.GroupUsers.SingleAsync()).Id);
+                var member = await context.GroupUsers.SingleAsync();
+                Assert.Equal(1, member.Id);
+                Assert.Equal(GroupRole.Owner, member.Role);
                 Assert.Equal(2, (await context.Predictions.SingleAsync()).LocalPoints);
                 Assert.Equal("CODIGO", (await context.Groups.FirstAsync(g => g.Id == 1)).InviteCode);
                 Assert.Null((await context.Groups.FirstAsync(g => g.Id == 2)).InviteCode);

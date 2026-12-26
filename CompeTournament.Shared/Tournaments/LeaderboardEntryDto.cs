@@ -1,5 +1,7 @@
 namespace CompeTournament.Shared.Tournaments
 {
+    using CompeTournament.Shared.Groups;
+
     public class LeaderboardEntryDto
     {
         public string UserId { get; set; }
@@ -9,6 +11,8 @@ namespace CompeTournament.Shared.Tournaments
         public int Points { get; set; }
 
         public long Credits { get; set; }
+
+        public GroupRole Role { get; set; }
 
         public bool IsAccepted { get; set; }
 

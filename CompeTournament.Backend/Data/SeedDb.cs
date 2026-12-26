@@ -2,6 +2,7 @@
 {
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Backend.Wallets;
+    using CompeTournament.Shared.Groups;
     using Helpers;
     using Microsoft.AspNetCore.Identity;
     using Microsoft.Extensions.Configuration;
@@ -123,6 +124,7 @@
             {
                 GroupId = group.Id,
                 ApplicationUserId = owner.Id,
+                Role = GroupRole.Owner,
                 IsAccepted = true,
                 IsBlocked = false,
                 Points = 0
@@ -200,6 +202,7 @@
                 {
                     GroupId = group.Id,
                     ApplicationUserId = owner.Id,
+                    Role = GroupRole.Owner,
                     IsAccepted = true,
                     IsBlocked = false,
                     Points = 0

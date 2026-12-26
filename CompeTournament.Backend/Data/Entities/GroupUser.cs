@@ -1,4 +1,5 @@
 ﻿using CompeTournament.Backend.Helpers;
+using CompeTournament.Shared.Groups;
 using System.ComponentModel.DataAnnotations;
 
 namespace CompeTournament.Backend.Data.Entities
@@ -17,5 +18,7 @@ namespace CompeTournament.Backend.Data.Entities
         public bool IsBlocked { get; set; }
 
         public int Points { get; set; }
+
+        public GroupRole Role { get; set; }
     }
 }

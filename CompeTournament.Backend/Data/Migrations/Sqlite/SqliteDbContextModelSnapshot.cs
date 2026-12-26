@@ -525,6 +525,9 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.Property<bool>("Active")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -548,6 +551,9 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsPublic")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("JoinMode")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Logo")
@@ -632,6 +638,36 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.ToTable("GroupBettingRules");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.GroupLogEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApplicationUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId");
+
+                    b.HasIndex("GroupId", "Id");
+
+                    b.ToTable("GroupLogEntries");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.GroupUser", b =>
                 {
                     b.Property<int>("Id")
@@ -670,6 +706,9 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Points")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Role")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -1991,6 +2030,23 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                         .HasForeignKey("GroupId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.GroupLogEntry", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.ApplicationUser", "ApplicationUser")
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ApplicationUser");
 
                     b.Navigation("Group");
                 });

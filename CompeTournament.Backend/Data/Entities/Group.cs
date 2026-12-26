@@ -1,4 +1,6 @@
 ﻿using CompeTournament.Backend.Helpers;
+using CompeTournament.Shared.Groups;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -10,6 +12,10 @@ namespace CompeTournament.Backend.Data.Entities
         public string Requirements { get; set; }
 
         public bool IsPublic { get; set; }
+
+        public GroupJoinMode JoinMode { get; set; }
+
+        public DateTime? ArchivedAt { get; set; }
 
         public bool CreditsEnabled { get; set; }
 

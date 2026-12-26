@@ -2,6 +2,7 @@ namespace CompeTournament.Backend.Controllers.Api
 {
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Groups;
     using CompeTournament.Backend.Helpers;
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Tournaments;
@@ -17,9 +18,15 @@ namespace CompeTournament.Backend.Controllers.Api
         private readonly ApplicationDbContext _context;
         private readonly IGroupCreditsService _credits;
         private readonly ITransactionRunner _transactions;
+        private readonly IGroupAccessService _groupAccess;
 
-        public RedemptionsApiController(ApplicationDbContext context, IGroupCreditsService credits, ITransactionRunner transactions)
+        public RedemptionsApiController(
+            ApplicationDbContext context,
+            IGroupCreditsService credits,
+            ITransactionRunner transactions,
+            IGroupAccessService groupAccess)
         {
+            _groupAccess = groupAccess;
             _context = context;
             _credits = credits;
             _transactions = transactions;
@@ -36,7 +43,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            var canManage = CanManageOwnedBy(group.CreatedBy);
+            var canManage = await _groupAccess.CanAsync(groupId, User, GroupPermission.Manage);
             var isMember = await _context.GroupUsers
                 .AnyAsync(gu => gu.GroupId == groupId && gu.ApplicationUserId == userId && gu.IsAccepted && !gu.IsBlocked);
             if (!isMember && !canManage)
@@ -67,7 +74,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(groupId, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -117,7 +124,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(groupId, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -186,7 +193,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(groupId, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -216,7 +223,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(groupId, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -250,7 +257,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(groupId, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }

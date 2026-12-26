@@ -1,7 +1,9 @@
 ﻿using CompeTournament.Backend.Data;
 using CompeTournament.Backend.Data.Entities;
+using CompeTournament.Backend.Groups;
 using CompeTournament.Backend.Helpers;
 using CompeTournament.Backend.Persistence.Contracts;
+using CompeTournament.Shared.Groups;
 using CompeTournament.Shared.Tournaments;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -150,7 +152,7 @@ namespace CompeTournament.Backend.Controllers
                 {
                     GroupId = id,
                     ApplicationUserId = userId,
-                    IsAccepted = false,
+                    IsAccepted = await _context.Groups.AnyAsync(g => g.Id == id && g.JoinMode == GroupJoinMode.Open),
                     IsBlocked = false,
                     Points = 0
                 };
@@ -268,6 +270,7 @@ namespace CompeTournament.Backend.Controllers
                 {
                     GroupId = model.Id,
                     ApplicationUserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+                    Role = GroupRole.Owner,
                     IsAccepted = true,
                     IsBlocked = false,
                     Points = 0

@@ -2,6 +2,7 @@ using CompeTournament.Backend.Betting;
 using CompeTournament.Backend.Betting.Catalog;
 using CompeTournament.Backend.Data;
 using CompeTournament.Backend.Extensions;
+using CompeTournament.Backend.Groups;
 using CompeTournament.Backend.Helpers;
 using CompeTournament.Backend.Persistence.Contracts;
 using CompeTournament.Backend.Persistence.Implementations;
@@ -150,6 +151,8 @@ namespace CompeTournament.Backend
             builder.Services.AddScoped<IWalletService, WalletService>();
             builder.Services.AddScoped<IGroupCreditsService, GroupCreditsService>();
             builder.Services.AddScoped<IGroupAccessService, GroupAccessService>();
+            builder.Services.AddScoped<IGroupAdminService, GroupAdminService>();
+            builder.Services.AddScoped<IGroupLog, GroupLog>();
             builder.Services.AddScoped<IPredictionService, PredictionService>();
             builder.Services.AddScoped<IMatchClosingService, MatchClosingService>();
             builder.Services.AddScoped<IMatchResultsProvider, ManualResultsProvider>();

@@ -5,6 +5,7 @@ namespace CompeTournament.Backend.Betting.Bets
     using CompeTournament.Backend.Betting.Settlement;
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Groups;
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Betting;
     using CompeTournament.Shared.Bets;
@@ -24,6 +25,7 @@ namespace CompeTournament.Backend.Betting.Bets
 
         private readonly ApplicationDbContext _context;
         private readonly IWalletService _wallets;
+        private readonly IGroupAccessService _groups;
         private readonly BuilderPricer _builder;
         private readonly IEnumerable<IBetGuard> _guards;
         private readonly BettingOptions _options;
@@ -32,6 +34,7 @@ namespace CompeTournament.Backend.Betting.Bets
         public SlipBuilder(
             ApplicationDbContext context,
             IWalletService wallets,
+            IGroupAccessService groups,
             BuilderPricer builder,
             IEnumerable<IBetGuard> guards,
             IOptions<BettingOptions> options,
@@ -39,6 +42,7 @@ namespace CompeTournament.Backend.Betting.Bets
         {
             _context = context;
             _wallets = wallets;
+            _groups = groups;
             _builder = builder;
             _guards = guards;
             _options = options.Value;
@@ -157,13 +161,12 @@ namespace CompeTournament.Backend.Betting.Bets
 
         private async Task LoadGroupAsync(BetDraft draft)
         {
-            var isMember = await _context.GroupUsers.AnyAsync(gu => gu.GroupId == draft.Request.ScopeId
-                && gu.ApplicationUserId == draft.UserId && gu.IsAccepted && !gu.IsBlocked);
+            var isMember = await _groups.CanPlayAsync(draft.Request.ScopeId, draft.UserId);
             draft.Rules = isMember ? await _context.GroupBettingRules.AsNoTracking().FirstOrDefaultAsync(r => r.GroupId == draft.Request.ScopeId) : null;
 
             if (!isMember)
             {
-                draft.Reject(ProblemCodes.WrongWallet, "No eres miembro de ese grupo.");
+                draft.Reject(ProblemCodes.WrongWallet, "Tu rol en ese grupo no permite jugar.");
             }
             else if (draft.Rules == null || !draft.Rules.Enabled)
             {

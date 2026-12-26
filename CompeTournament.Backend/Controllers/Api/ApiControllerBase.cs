@@ -12,10 +12,6 @@ namespace CompeTournament.Backend.Controllers.Api
     {
         protected string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        protected bool CanManageOwnedBy(string ownerUserId) =>
-            User.IsInRole("Admin") ||
-            (!string.IsNullOrEmpty(ownerUserId) && ownerUserId == CurrentUserId);
-
         protected ActionResult<T> FromResult<T>(ServiceResult<T> result) =>
             result.Succeeded ? Ok(result.Value) : Failure(result);
 

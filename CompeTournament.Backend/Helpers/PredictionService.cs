@@ -2,6 +2,7 @@ namespace CompeTournament.Backend.Helpers
 {
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Groups;
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Tournaments;
     using Microsoft.EntityFrameworkCore;
@@ -45,7 +46,7 @@ namespace CompeTournament.Backend.Helpers
             }
 
             var member = await _groupAccess.GetActiveMemberAsync(match.GroupId, userId);
-            if (member == null)
+            if (member == null || !await _groupAccess.CanPlayAsync(match.GroupId, userId))
             {
                 return ServiceResult<PredictionDto>.Fail(ServiceError.Forbidden, "Solo los miembros aprobados del torneo pueden predecir.");
             }

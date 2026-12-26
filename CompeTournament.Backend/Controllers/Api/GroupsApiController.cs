@@ -2,8 +2,10 @@ namespace CompeTournament.Backend.Controllers.Api
 {
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Groups;
     using CompeTournament.Backend.Helpers;
     using CompeTournament.Backend.Wallets;
+    using CompeTournament.Shared.Groups;
     using CompeTournament.Shared.Tournaments;
     using CompeTournament.Shared.Wallets;
     using Microsoft.AspNetCore.Mvc;
@@ -21,6 +23,7 @@ namespace CompeTournament.Backend.Controllers.Api
         private readonly IUserHelper _userHelper;
         private readonly IGroupAccessService _groupAccess;
         private readonly IGroupCreditsService _credits;
+        private readonly IGroupLog _log;
         private readonly TimeProvider _clock;
 
         public GroupsApiController(
@@ -29,6 +32,7 @@ namespace CompeTournament.Backend.Controllers.Api
             IUserHelper userHelper,
             IGroupAccessService groupAccess,
             IGroupCreditsService credits,
+            IGroupLog log,
             TimeProvider clock)
         {
             _context = context;
@@ -36,6 +40,7 @@ namespace CompeTournament.Backend.Controllers.Api
             _userHelper = userHelper;
             _groupAccess = groupAccess;
             _credits = credits;
+            _log = log;
             _clock = clock;
         }
 
@@ -46,6 +51,7 @@ namespace CompeTournament.Backend.Controllers.Api
             var groups = await _context.Groups
                 .Include(g => g.TournamentType)
                 .Include(g => g.GroupUsers)
+                .Where(g => g.ArchivedAt == null)
                 .Where(g => g.IsPublic || g.GroupUsers.Any(gu => gu.ApplicationUserId == userId && !gu.IsBlocked))
                 .AsNoTracking()
                 .ToListAsync();
@@ -60,7 +66,7 @@ namespace CompeTournament.Backend.Controllers.Api
             var groups = await _context.Groups
                 .Include(g => g.TournamentType)
                 .Include(g => g.GroupUsers)
-                .Where(g => g.GroupUsers.Any(gu => gu.ApplicationUserId == userId && !gu.IsBlocked))
+                .Where(g => g.ArchivedAt == null && g.GroupUsers.Any(gu => gu.ApplicationUserId == userId && !gu.IsBlocked))
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -91,6 +97,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 InviteCode = InviteCodeGenerator.Generate(),
                 Active = true,
                 IsPublic = request.IsPublic ?? true,
+                JoinMode = request.JoinMode,
                 CreditsEnabled = request.CreditsEnabled ?? false,
                 InitialCredits = Math.Max(0, request.InitialCredits ?? 0),
                 PredictionCost = Math.Max(0, request.PredictionCost ?? 0),
@@ -103,6 +110,7 @@ namespace CompeTournament.Backend.Controllers.Api
             {
                 GroupId = group.Id,
                 ApplicationUserId = userId,
+                Role = GroupRole.Owner,
                 IsAccepted = true,
                 IsBlocked = false,
                 Points = 0
@@ -180,7 +188,12 @@ namespace CompeTournament.Backend.Controllers.Api
                 TournamentTypeName = group.TournamentType?.Name,
                 IsMember = membership != null && !membership.IsBlocked,
                 IsAccepted = membership != null && membership.IsAccepted && !membership.IsBlocked,
-                CanManage = CanManageOwnedBy(group.CreatedBy),
+                CanManage = await _groupAccess.CanAsync(id, User, GroupPermission.Manage),
+                CanSettle = await _groupAccess.CanAsync(id, User, GroupPermission.Settle),
+                CanModerate = await _groupAccess.CanAsync(id, User, GroupPermission.Moderate),
+                CanPlay = await _groupAccess.CanPlayAsync(id, userId),
+                MyRole = membership != null && membership.IsAccepted && !membership.IsBlocked ? membership.Role : null,
+                JoinMode = group.JoinMode,
                 IsPublic = group.IsPublic,
                 CreditsEnabled = group.CreditsEnabled,
                 MyCredits = await _credits.GetBalanceAsync(id, userId),
@@ -199,13 +212,13 @@ namespace CompeTournament.Backend.Controllers.Api
         {
             var userId = CurrentUserId;
 
-            var group = await _context.Groups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == id);
+            var group = await _context.Groups.AsNoTracking().FirstOrDefaultAsync(g => g.Id == id && g.ArchivedAt == null);
             if (group == null)
             {
                 return NotFound();
             }
 
-            if (!group.IsPublic)
+            if (!group.IsPublic || group.JoinMode == GroupJoinMode.InviteOnly)
             {
                 return PrivateGroup();
             }
@@ -221,11 +234,16 @@ namespace CompeTournament.Backend.Controllers.Api
             {
                 GroupId = id,
                 ApplicationUserId = userId,
-                IsAccepted = false,
+                IsAccepted = group.JoinMode == GroupJoinMode.Open,
                 IsBlocked = false,
                 Points = 0
             });
             await _context.SaveChangesAsync();
+
+            if (group.JoinMode == GroupJoinMode.Open)
+            {
+                await _credits.GrantInitialAsync(id, userId);
+            }
 
             return NoContent();
         }
@@ -271,7 +289,7 @@ namespace CompeTournament.Backend.Controllers.Api
             var group = await _context.Groups
                 .Include(g => g.TournamentType)
                 .Include(g => g.GroupUsers)
-                .FirstOrDefaultAsync(g => g.InviteCode == code);
+                .FirstOrDefaultAsync(g => g.InviteCode == code && g.ArchivedAt == null);
 
             if (group == null)
             {
@@ -407,7 +425,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -423,6 +441,7 @@ namespace CompeTournament.Backend.Controllers.Api
                     FullName = gu.ApplicationUser != null ? gu.ApplicationUser.FullName : null,
                     Points = gu.Points,
                     Credits = balances.GetValueOrDefault(gu.ApplicationUserId),
+                    Role = gu.Role,
                     IsAccepted = gu.IsAccepted,
                     IsBlocked = gu.IsBlocked
                 })
@@ -438,12 +457,13 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
 
             var member = await _context.GroupUsers
+                .Include(gu => gu.ApplicationUser)
                 .FirstOrDefaultAsync(gu => gu.GroupId == id && gu.ApplicationUserId == userId);
             if (member == null)
             {
@@ -451,6 +471,7 @@ namespace CompeTournament.Backend.Controllers.Api
             }
 
             member.IsAccepted = true;
+            _log.Add(id, $"Aceptó a {member.ApplicationUser.FullName}");
             await _context.SaveChangesAsync();
 
             await _credits.GrantInitialAsync(id, userId);
@@ -467,19 +488,27 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
 
             var member = await _context.GroupUsers
+                .Include(gu => gu.ApplicationUser)
                 .FirstOrDefaultAsync(gu => gu.GroupId == id && gu.ApplicationUserId == userId);
             if (member == null)
             {
                 return NotFound(new { message = "La persona no es miembro de este torneo." });
             }
 
+            if (member.Role == GroupRole.Owner)
+            {
+                return Conflict(new { message = "No se puede bloquear a la persona dueña del grupo." });
+            }
+
             member.IsBlocked = true;
+            member.Role = GroupRole.Member;
+            _log.Add(id, $"Bloqueó a {member.ApplicationUser.FullName}");
             await _context.SaveChangesAsync();
 
             return NoContent();
@@ -494,7 +523,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -541,6 +570,8 @@ namespace CompeTournament.Backend.Controllers.Api
                 await _context.SaveChangesAsync();
             }
 
+            _log.Add(id, $"Invitó a {user.FullName}");
+            await _context.SaveChangesAsync();
             await _credits.GrantInitialAsync(id, user.Id);
 
             return Ok(new LeaderboardEntryDto
@@ -563,12 +594,13 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
 
             group.IsPublic = request.IsPublic;
+            _log.Add(id, request.IsPublic ? "Hizo público el grupo" : "Hizo privado el grupo");
             await _context.SaveChangesAsync();
 
             return NoContent();
@@ -583,7 +615,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -607,7 +639,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -638,7 +670,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -662,7 +694,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -693,7 +725,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -741,7 +773,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -806,7 +838,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound();
             }
 
-            if (!CanManageOwnedBy(group.CreatedBy))
+            if (!await _groupAccess.CanAsync(id, User, GroupPermission.Manage))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
@@ -834,6 +866,9 @@ namespace CompeTournament.Backend.Controllers.Api
             {
                 return BadRequest(new { message = "La persona no tiene suficientes fichas para ese ajuste." });
             }
+
+            _log.Add(id, $"Ajustó {request.Amount:+#,0;-#,0} fichas a {member.ApplicationUser?.FullName}");
+            await _context.SaveChangesAsync();
 
             return Ok(new LeaderboardEntryDto
             {
@@ -903,6 +938,8 @@ namespace CompeTournament.Backend.Controllers.Api
                 IsMember = membership != null && !membership.IsBlocked,
                 IsAccepted = membership != null && membership.IsAccepted && !membership.IsBlocked,
                 IsPublic = group.IsPublic,
+                JoinMode = group.JoinMode,
+                MyRole = membership != null && membership.IsAccepted && !membership.IsBlocked ? membership.Role : null,
                 MyPoints = membership?.Points ?? 0
             };
         }

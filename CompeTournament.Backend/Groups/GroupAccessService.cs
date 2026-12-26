@@ -1,7 +1,8 @@
-namespace CompeTournament.Backend.Helpers
+namespace CompeTournament.Backend.Groups
 {
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Shared.Groups;
     using Microsoft.EntityFrameworkCore;
     using System.Linq;
     using System.Security.Claims;
@@ -29,18 +30,41 @@ namespace CompeTournament.Backend.Helpers
                 .Select(g => new
                 {
                     g.IsPublic,
-                    g.CreatedBy,
                     IsBlocked = g.GroupUsers.Any(gu => gu.ApplicationUserId == userId && gu.IsBlocked),
                     IsMember = g.GroupUsers.Any(gu => gu.ApplicationUserId == userId && gu.IsAccepted && !gu.IsBlocked)
                 })
                 .FirstOrDefaultAsync();
 
-            if (group == null || group.IsBlocked)
+            return group != null && !group.IsBlocked && (group.IsPublic || group.IsMember);
+        }
+
+        public async Task<bool> CanAsync(int groupId, ClaimsPrincipal user, GroupPermission permission)
+        {
+            if (permission != GroupPermission.Play && user.IsInRole("Admin"))
             {
-                return false;
+                return true;
             }
 
-            return group.IsPublic || group.IsMember || group.CreatedBy == userId;
+            var role = await GetRoleAsync(groupId, user.FindFirstValue(ClaimTypes.NameIdentifier));
+            return role != null && role.Value.Allows(permission);
+        }
+
+        public Task<bool> CanPlayAsync(int groupId, string userId)
+        {
+            return _context.GroupUsers.AnyAsync(gu => gu.GroupId == groupId
+                && gu.ApplicationUserId == userId
+                && gu.IsAccepted
+                && !gu.IsBlocked
+                && gu.Role != GroupRole.Spectator
+                && gu.Group.ArchivedAt == null);
+        }
+
+        public Task<GroupRole?> GetRoleAsync(int groupId, string userId)
+        {
+            return _context.GroupUsers
+                .Where(gu => gu.GroupId == groupId && gu.ApplicationUserId == userId && gu.IsAccepted && !gu.IsBlocked)
+                .Select(gu => (GroupRole?)gu.Role)
+                .FirstOrDefaultAsync();
         }
 
         public Task<GroupUser> GetActiveMemberAsync(int groupId, string userId)

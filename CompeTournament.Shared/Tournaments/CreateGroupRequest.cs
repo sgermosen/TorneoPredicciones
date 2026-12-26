@@ -1,5 +1,6 @@
 namespace CompeTournament.Shared.Tournaments
 {
+    using CompeTournament.Shared.Groups;
     using System.ComponentModel.DataAnnotations;
 
     public class CreateGroupRequest
@@ -14,6 +15,8 @@ namespace CompeTournament.Shared.Tournaments
         public int TournamentTypeId { get; set; }
 
         public bool? IsPublic { get; set; }
+
+        public GroupJoinMode JoinMode { get; set; }
 
         public bool? CreditsEnabled { get; set; }
 

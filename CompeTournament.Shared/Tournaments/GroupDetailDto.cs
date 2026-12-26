@@ -1,5 +1,6 @@
 namespace CompeTournament.Shared.Tournaments
 {
+    using CompeTournament.Shared.Groups;
     using System.Collections.Generic;
 
     public class GroupDetailDto
@@ -20,7 +21,17 @@ namespace CompeTournament.Shared.Tournaments
 
         public bool CanManage { get; set; }
 
+        public bool CanSettle { get; set; }
+
+        public bool CanModerate { get; set; }
+
+        public bool CanPlay { get; set; }
+
+        public GroupRole? MyRole { get; set; }
+
         public bool IsPublic { get; set; }
+
+        public GroupJoinMode JoinMode { get; set; }
 
         public bool CreditsEnabled { get; set; }
 

@@ -1,6 +1,7 @@
 namespace CompeTournament.Backend.Controllers.Api
 {
     using CompeTournament.Backend.Data;
+    using CompeTournament.Backend.Groups;
     using CompeTournament.Backend.Helpers;
     using CompeTournament.Shared.Tournaments;
     using Microsoft.AspNetCore.Mvc;
@@ -41,7 +42,7 @@ namespace CompeTournament.Backend.Controllers.Api
                 return NotFound(new { message = "El partido no existe." });
             }
 
-            if (!CanManageOwnedBy(match.Group?.CreatedBy))
+            if (!await _groupAccess.CanAsync(match.GroupId, User, GroupPermission.Settle))
             {
                 return StatusCode(403, new { message = "No gestionas este torneo." });
             }
