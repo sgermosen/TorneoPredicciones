@@ -6,6 +6,7 @@ namespace CompeTournament.Backend.Betting.Events
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Backend.Helpers;
+    using CompeTournament.Shared.Bets;
     using CompeTournament.Shared.Betting;
     using CompeTournament.Shared.Sportsbook;
     using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ namespace CompeTournament.Backend.Betting.Events
     public class EventService : IEventService
     {
         private const double LineDrift = 0.12;
+        private const int LateBetMinutes = 10;
 
         private readonly ApplicationDbContext _context;
         private readonly ITransactionRunner _transactions;
@@ -314,8 +316,11 @@ namespace CompeTournament.Backend.Betting.Events
 
         public async Task<int> SettlePendingAsync()
         {
+            var recent = Now().AddMinutes(-LateBetMinutes);
             var pending = await _context.SportEvents
-                .Where(e => (e.Status == EventStatus.Finished || e.Status == EventStatus.Cancelled) && e.SettledAt == null)
+                .Where(e => (e.Status == EventStatus.Finished || e.Status == EventStatus.Cancelled)
+                    && (e.SettledAt == null
+                        || (e.SettledAt > recent && _context.BetLegs.Any(l => l.SportEventId == e.Id && l.Status == LegStatus.Open && l.Bet.Status == BetStatus.Open))))
                 .Select(e => e.Id)
                 .ToListAsync();
 

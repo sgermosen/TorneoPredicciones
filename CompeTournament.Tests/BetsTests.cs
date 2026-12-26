@@ -82,6 +82,23 @@ namespace CompeTournament.Tests
         }
 
         [Fact]
+        public async Task Bet_confirmed_while_its_event_was_settling_is_paid_on_the_next_round()
+        {
+            var client = await _factory.ClientForAsync(await _factory.CreatePlayerAsync());
+            var id = await _factory.MatchAsync();
+            var home = (await _factory.EventAsync(id)).Selection(MarketType.Winner, SelectionCodes.Home);
+            var bet = await client.PlaceAsync(BetSeed.Slip(100, home));
+            await SetStatusAsync(bet.Code, BetStatus.Cancelled);
+            await _factory.EventsAsync(e => e.FinishAsync(id, new EventResultRequest { HomeScore = 5, AwayScore = 2 }));
+            await SetStatusAsync(bet.Code, BetStatus.Open);
+
+            await _factory.EventsAsync(e => e.SettlePendingAsync());
+
+            Assert.Equal(BetStatus.Won, (await client.BetAsync(bet.Code)).Status);
+            Assert.True(await _factory.LedgerMatchesAsync());
+        }
+
+        [Fact]
         public async Task Correction_never_leaves_a_negative_balance()
         {
             var client = await _factory.ClientForAsync("organizador@example.com");
@@ -514,5 +531,10 @@ namespace CompeTournament.Tests
                 return group.Id;
             });
         }
+
+        private Task SetStatusAsync(string code, BetStatus status) =>
+            _factory.InScopeAsync(services => services.GetRequiredService<ApplicationDbContext>().Bets
+                .Where(b => b.Code == code)
+                .ExecuteUpdateAsync(b => b.SetProperty(x => x.Status, status)));
     }
 }
