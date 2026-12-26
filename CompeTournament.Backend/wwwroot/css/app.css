@@ -593,8 +593,22 @@ option { background: var(--surface); color: var(--text); }
 
 .page-tools { display: flex; align-items: center; gap: var(--s2); }
 .page-intro { max-width: 68ch; margin: 0 0 var(--s4); color: var(--muted); }
+.page-intro a { color: var(--accent); font-weight: 500; }
+.page-intro + .section-title { margin-top: 0; }
 .page-end { margin-top: var(--s5); text-align: center; }
 .page-filters { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-bottom: var(--s4); }
+
+.card.rules { container-type: inline-size; padding-block: 0; }
+.rules section { padding: var(--s4) 0; }
+.rules section + section { border-top: 1px solid var(--line); }
+.rules h2, .rules h3 { font: 600 18px/1.3 var(--font-condensed); }
+.rules p { max-width: 68ch; }
+.rule-sports { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.rule-table { max-width: 520px; }
+.rule-table table { width: 100%; }
+@container (min-width: 560px) {
+    .rules section { display: grid; grid-template-columns: 170px 1fr; gap: var(--s5); }
+}
 
 .day-picker { display: flex; align-items: center; gap: 2px; }
 .day-picker label { display: flex; align-items: center; gap: 10px; }

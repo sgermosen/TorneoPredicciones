@@ -2,7 +2,7 @@ import { html, classes, useEffect, useMemo, useState } from '../core/dom.js';
 import { api, useApi } from '../core/api.js';
 import { isClosed, publish, useLiveDetail, useStart } from '../core/events.js';
 import { count, formatLine, share, useOdds } from '../core/format.js';
-import { useTitle } from '../core/router.js';
+import { Link, useTitle } from '../core/router.js';
 import { slip$, toggle } from '../core/slip.js';
 import { sides, sportIcon } from '../core/sports.js';
 import { Countdown, Segmented, Tabs } from '../ui/controls.js';
@@ -37,7 +37,9 @@ export default function EventPage({ id }) {
 
 function EventView({ event }) {
     useStart(event);
-    return event.format === 'Field' ? html`<${RacePage} event=${event} />` : html`<${MatchPage} event=${event} />`;
+    return html`
+        ${event.format === 'Field' ? html`<${RacePage} event=${event} />` : html`<${MatchPage} event=${event} />`}
+        <p class="page-end"><${Link} to=${`/app/reglas/${event.sportCode}`} class="link">Cuándo vale cada jugada<${Icon} name="chevron-right" size=${16} /></${Link}></p>`;
 }
 
 function Suspended({ event }) {

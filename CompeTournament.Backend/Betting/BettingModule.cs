@@ -28,6 +28,7 @@ namespace CompeTournament.Backend.Betting
             services.AddSingleton<PricingEngine>();
             services.AddSingleton<MarketFactory>();
             services.AddSingleton<MarketGrader>();
+            services.AddSingleton<HouseRules>();
             services.AddTransient<CatalogSeeder>();
             services.AddScoped<IEventFactory, EventFactory>();
             services.AddScoped<IEventAccessService, EventAccessService>();

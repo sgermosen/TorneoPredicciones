@@ -3,13 +3,14 @@ namespace CompeTournament.Backend.Betting.Settlement
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Shared.Sportsbook;
     using System;
+    using System.Collections.Generic;
     using System.Linq;
 
     public static class Scratches
     {
         public const int MaxDeduction = 90;
 
-        private static readonly (decimal MaxOdds, int Percent)[] Table =
+        public static readonly IReadOnlyList<(decimal MaxOdds, int Percent)> Table = new[]
         {
             (1.30m, 75), (1.40m, 70), (1.53m, 65), (1.62m, 60), (1.80m, 55), (1.95m, 50), (2.20m, 45), (2.50m, 40),
             (2.75m, 35), (3.25m, 30), (4.00m, 25), (5.00m, 20), (6.50m, 15), (10.00m, 10), (15.00m, 5)

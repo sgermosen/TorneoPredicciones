@@ -71,6 +71,10 @@ namespace CompeTournament.Backend.Betting.Catalog
 
         public int OfficialPeriods { get; set; }
 
+        public string PeriodUnit { get; set; }
+
         public int EarlyPayoutLead { get; set; }
+
+        public string ResultRule { get; set; }
     }
 }
