@@ -9,6 +9,7 @@ import { AmountInput, Switch } from '../ui/controls.js';
 import { Loader, toast } from '../ui/feedback.js';
 import { Icon } from '../ui/icon.js';
 import { qrPath } from '../ui/qr.js';
+import { Receipt } from '../ui/receipt.js';
 
 export default function Bet({ code }) {
     useTitle(`Jugada ${code}`);
@@ -23,6 +24,7 @@ export default function Bet({ code }) {
                 <${BetCard} bet=${bet} onChange=${request.reload} />
                 <div class="button-row">
                     <button type="button" class="button is-ghost" onClick=${() => reuseBet(bet.code)}><${Icon} name="copy" size=${18} />${bet.userId === userId ? 'Repetir jugada' : 'Copiar jugada'}</button>
+                    <button type="button" class="button is-ghost" onClick=${() => window.print()}><${Icon} name="printer" size=${18} />Imprimir boleto</button>
                 </div>
                 ${bet.userId === userId && bet.status === 'Open' && html`<${AutoCashOut} bet=${bet} onChange=${request.reload} />`}
                 ${bet.userId === userId && html`<${ShareBox} bet=${bet} onChange=${request.reload} />`}
@@ -31,7 +33,8 @@ export default function Bet({ code }) {
                     ${bet.settledAt && html`<div><dt>Liquidada</dt><dd>${moment(bet.settledAt)}</dd></div>`}
                     ${bet.cashedOut > 0 && html`<div><dt>Cobrado antes</dt><dd>${number(bet.cashedOut)}</dd></div>`}
                     ${bet.copiedFrom && html`<div><dt>Copiada de</dt><dd>${bet.copiedFrom}</dd></div>`}
-                </dl>`}
+                </dl>
+                <${Receipt} bet=${bet} />`}
         </${Loader}>`;
 }
 
