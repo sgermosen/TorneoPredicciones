@@ -90,7 +90,7 @@ namespace CompeTournament.Backend.Betting.Catalog
 
         private static List<Market> Sets(SportEvent sportEvent, SportProfile profile, EventState state)
         {
-            var target = profile.BestOf / 2 + 1;
+            var target = profile.SetsToWin;
             var home = state.HomeRating >= state.AwayRating;
             var markets = new List<Market>
             {

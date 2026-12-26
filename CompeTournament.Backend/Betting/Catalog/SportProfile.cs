@@ -35,6 +35,8 @@ namespace CompeTournament.Backend.Betting.Catalog
 
         public int BestOf { get; set; }
 
+        public int SetsToWin => BestOf / 2 + 1;
+
         public double HalfShare { get; set; }
 
         public double PeriodShare { get; set; }

@@ -10,11 +10,6 @@ namespace CompeTournament.Backend.Betting.Settlement
 
     public class MarketGrader
     {
-        private static readonly MarketType[] NeedsFullGame =
-        {
-            MarketType.Total, MarketType.HomeTotal, MarketType.AwayTotal, MarketType.OddEven, MarketType.CorrectScore, MarketType.BothScore
-        };
-
         public void Grade(SportEvent sportEvent, DateTime now)
         {
             var pending = sportEvent.Markets.Where(m => m.Type != MarketType.Special && m.Type != MarketType.Builder && m.Status != MarketStatus.Void);
@@ -53,9 +48,9 @@ namespace CompeTournament.Backend.Betting.Settlement
                 return market.Status == MarketStatus.Settled || market.Status == MarketStatus.Void ? OutcomeOf(selection) : LegOutcome.Open;
             }
 
-            return sportEvent.HomeScore == null || sportEvent.AwayScore == null || !IsOfficial(sportEvent, market)
+            return sportEvent.HomeScore == null || sportEvent.AwayScore == null
                 ? LegOutcome.Void
-                : MarketRules.Evaluate(market.Type, selection.Code, line, sportEvent.HomeScore.Value, sportEvent.AwayScore.Value);
+                : Evaluate(sportEvent, market, selection.Code, line, sportEvent.HomeScore.Value, sportEvent.AwayScore.Value);
         }
 
         public void GradeSpecial(Market market, IReadOnlyCollection<int> winners, DateTime now)
@@ -123,23 +118,36 @@ namespace CompeTournament.Backend.Betting.Settlement
                 _ => (sportEvent.HomeScore, sportEvent.AwayScore)
             };
 
-            if (home == null || away == null || !IsOfficial(sportEvent, market))
+            if (home == null || away == null)
             {
                 return _ => LegOutcome.Void;
             }
 
-            return s => MarketRules.Evaluate(market.Type, s.Code, s.Line, home.Value, away.Value);
+            return s => Evaluate(sportEvent, market, s.Code, s.Line, home.Value, away.Value);
+        }
+
+        private static LegOutcome Evaluate(SportEvent sportEvent, Market market, string code, decimal? line, int home, int away)
+        {
+            return IsOfficial(sportEvent, market)
+                ? MarketRules.Evaluate(market.Type, code, line, home, away)
+                : UnfinishedGame.Evaluate(SportProfiles.Get(sportEvent.Competition.Sport.Code), market.Type, code, line, home, away);
         }
 
         private static bool IsOfficial(SportEvent sportEvent, Market market)
         {
             var profile = SportProfiles.Get(sportEvent.Competition.Sport.Code);
-            if (market.Period != MarketPeriod.FullTime || sportEvent.PeriodsPlayed == null || sportEvent.PeriodsPlayed >= profile.Periods)
+            if (market.Period != MarketPeriod.FullTime)
             {
                 return true;
             }
 
-            return sportEvent.PeriodsPlayed >= profile.OfficialPeriods && !NeedsFullGame.Contains(market.Type);
+            if (profile.Family == SportFamily.Sets)
+            {
+                return Math.Max(sportEvent.HomeScore ?? 0, sportEvent.AwayScore ?? 0) >= profile.SetsToWin;
+            }
+
+            var needed = market.Type == MarketType.Winner ? profile.OfficialPeriods : profile.Periods;
+            return sportEvent.PeriodsPlayed == null || sportEvent.PeriodsPlayed >= needed;
         }
 
         private static Func<Selection, LegOutcome> GradeRace(SportEvent sportEvent, Market market)

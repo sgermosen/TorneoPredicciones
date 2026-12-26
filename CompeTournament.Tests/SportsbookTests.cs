@@ -112,6 +112,7 @@ namespace CompeTournament.Tests
 
             var sportEvent = await _factory.EventAsync(id);
             Assert.Equal(LegStatus.Won, sportEvent.Selection(MarketType.Winner, SelectionCodes.Home).Result);
+            Assert.Equal(LegStatus.Void, sportEvent.Selection(MarketType.Handicap, SelectionCodes.Home).Result);
             Assert.Equal(LegStatus.Void, sportEvent.Selection(MarketType.Total, SelectionCodes.Under).Result);
             Assert.Equal(LegStatus.Won, sportEvent.Selection(MarketType.Winner, SelectionCodes.Home, MarketPeriod.FirstHalf).Result);
             Assert.Equal(LegStatus.Won, sportEvent.Selection(MarketType.Total, SelectionCodes.Under, MarketPeriod.FirstPeriod).Result);
@@ -120,6 +121,21 @@ namespace CompeTournament.Tests
             await _factory.EventsAsync(e => e.FinishAsync(id, result));
             sportEvent = await _factory.EventAsync(id);
             Assert.Equal(LegStatus.Void, sportEvent.Selection(MarketType.Winner, SelectionCodes.Home).Result);
+        }
+
+        [Theory]
+        [InlineData(SportProfiles.Basketball, 80, 60, 3, LegStatus.Void)]
+        [InlineData(SportProfiles.Basketball, 80, 60, 4, LegStatus.Won)]
+        [InlineData("hockey", 4, 1, 2, LegStatus.Void)]
+        [InlineData("tennis", 1, 0, 1, LegStatus.Void)]
+        [InlineData("tennis", 2, 0, 2, LegStatus.Won)]
+        public async Task Winner_needs_the_minimum_of_each_sport(string sport, int home, int away, int periods, LegStatus expected)
+        {
+            var id = await _factory.MatchAsync(sport);
+            await _factory.EventsAsync(e => e.FinishAsync(id, new EventResultRequest { HomeScore = home, AwayScore = away, PeriodsPlayed = periods }));
+
+            var sportEvent = await _factory.EventAsync(id);
+            Assert.Equal(expected, sportEvent.Selection(MarketType.Winner, SelectionCodes.Home).Result);
         }
 
         [Fact]

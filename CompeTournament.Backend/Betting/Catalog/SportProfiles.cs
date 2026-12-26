@@ -25,7 +25,7 @@ namespace CompeTournament.Backend.Betting.Catalog
             {
                 Code = Basketball, Name = "Baloncesto", Family = SportFamily.Points, Distribution = ScoreDistribution.Normal,
                 Mean = 112, Dispersion = 10.5, HomeAdvantage = 2.5, RatingEffect = 21, HalfShare = 0.5, PeriodShare = 0.25, Unit = "puntos",
-                WinnerName = "A ganar", DurationMinutes = 150, Periods = 4, OfficialPeriods = 2, EarlyPayoutLead = 18
+                WinnerName = "A ganar", DurationMinutes = 150, Periods = 4, OfficialPeriods = 4, EarlyPayoutLead = 18
             },
             new SportProfile
             {
@@ -37,7 +37,7 @@ namespace CompeTournament.Backend.Betting.Catalog
             {
                 Code = "american_football", Name = "Fútbol americano", Family = SportFamily.Points, Distribution = ScoreDistribution.Normal,
                 Mean = 22.5, Dispersion = 9.5, HomeAdvantage = 1.8, RatingEffect = 19, HalfShare = 0.5, PeriodShare = 0.22, Unit = "puntos",
-                WinnerName = "A ganar", DurationMinutes = 200, Periods = 4, OfficialPeriods = 2, EarlyPayoutLead = 17
+                WinnerName = "A ganar", DurationMinutes = 200, Periods = 4, OfficialPeriods = 4, EarlyPayoutLead = 17
             },
             new SportProfile
             {
@@ -67,7 +67,7 @@ namespace CompeTournament.Backend.Betting.Catalog
             {
                 Code = "hockey", Name = "Hockey sobre hielo", Family = SportFamily.Points, Distribution = ScoreDistribution.Poisson,
                 Mean = 3.05, HomeAdvantage = 0.2, RatingEffect = 2.4, HalfShare = 0.33, Unit = "goles", WinnerName = "A ganar",
-                HandicapName = "Puck line", HalfName = "Primer período", DurationMinutes = 150, Periods = 3, OfficialPeriods = 2, EarlyPayoutLead = 3
+                HandicapName = "Puck line", HalfName = "Primer período", DurationMinutes = 150, Periods = 3, OfficialPeriods = 3, EarlyPayoutLead = 3
             },
             new SportProfile
             {
