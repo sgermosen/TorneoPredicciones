@@ -7,6 +7,8 @@ namespace CompeTournament.Shared.Wallets
     {
         Personal = 1,
         Group = 2,
-        Contest = 3
+        Contest = 3,
+        Points = 4,
+        GroupPoints = 5
     }
 }

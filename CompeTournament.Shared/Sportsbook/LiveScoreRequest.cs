@@ -1,5 +1,6 @@
 namespace CompeTournament.Shared.Sportsbook
 {
+    using System;
     using System.ComponentModel.DataAnnotations;
 
     public class LiveScoreRequest
@@ -12,6 +13,8 @@ namespace CompeTournament.Shared.Sportsbook
 
         [StringLength(30)]
         public string Clock { get; set; }
+
+        public DateTime? StartedAt { get; set; }
 
         [Range(0, 1)]
         public double Progress { get; set; }

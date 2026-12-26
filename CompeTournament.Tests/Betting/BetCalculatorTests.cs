@@ -91,7 +91,7 @@ namespace CompeTournament.Tests.Betting
         }
 
         [Theory]
-        [InlineData(1, new[] { 1 }, "Simple")]
+        [InlineData(1, new[] { 1 }, "Directa")]
         [InlineData(3, new[] { 3 }, "Combinada de 3")]
         [InlineData(3, new[] { 2, 3 }, "Trixie")]
         [InlineData(4, new[] { 2 }, "Sistema 2/4")]

@@ -1,9 +1,11 @@
 namespace CompeTournament.Backend.Controllers.Api
 {
+    using CompeTournament.Backend.Betting.Bets;
     using CompeTournament.Backend.Betting.Catalog;
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Shared;
+    using CompeTournament.Shared.Bets;
     using CompeTournament.Shared.Sportsbook;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.EntityFrameworkCore;
@@ -19,10 +21,12 @@ namespace CompeTournament.Backend.Controllers.Api
 
         private readonly ApplicationDbContext _context;
         private readonly IEventAccessService _access;
+        private readonly IBuilderService _builder;
         private readonly TimeProvider _clock;
 
-        public SportsbookApiController(ApplicationDbContext context, IEventAccessService access, TimeProvider clock)
+        public SportsbookApiController(ApplicationDbContext context, IEventAccessService access, IBuilderService builder, TimeProvider clock)
         {
+            _builder = builder;
             _context = context;
             _access = access;
             _clock = clock;
@@ -120,6 +124,14 @@ namespace CompeTournament.Backend.Controllers.Api
                 .FirstOrDefaultAsync(e => e.Id == id);
 
             return sportEvent == null ? NotFound(new { message = "El evento no existe." }) : Ok(sportEvent.ToDetailDto());
+        }
+
+        [HttpPost("events/{id:int}/builder")]
+        public async Task<ActionResult<BuilderQuoteDto>> Builder(int id, BuilderRequest request)
+        {
+            return await _access.CanViewAsync(id, CurrentUserId)
+                ? FromResult(await _builder.CreateAsync(id, request))
+                : NotFound(new { message = "El evento no existe." });
         }
 
         [HttpGet("selections/{id:int}/history")]

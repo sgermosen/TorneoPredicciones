@@ -160,7 +160,7 @@ namespace CompeTournament.Backend
             builder.Services.AddHttpClient();
             builder.Services.AddSingleton<IPushSender, FcmPushSender>();
             builder.Services.AddSignalR();
-            builder.Services.AddBetting();
+            builder.Services.AddBetting(builder.Configuration);
 
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddScoped<ITournamentTypeRepository, TournamentTypeRepository>();

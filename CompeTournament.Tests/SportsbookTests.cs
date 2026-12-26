@@ -87,7 +87,8 @@ namespace CompeTournament.Tests
             var playing = await _factory.EventAsync(id);
             Assert.Equal(EventStatus.Live, playing.Status);
             Assert.NotNull(playing.StartedAt);
-            Assert.All(playing.Markets.Where(m => m.Period != MarketPeriod.FullTime), m => Assert.Equal(MarketStatus.Closed, m.Status));
+            Assert.All(playing.Markets.Where(m => m.Period != MarketPeriod.FullTime), m => Assert.Equal(MarketStatus.Settled, m.Status));
+            Assert.Equal(LegStatus.Won, playing.Selection(MarketType.Winner, SelectionCodes.Home, MarketPeriod.FirstHalf).Result);
             Assert.True(playing.Selection(MarketType.Winner, SelectionCodes.Home).Odds < before.Selection(MarketType.Winner, SelectionCodes.Home).Odds);
             var line = playing.Markets.Single(m => m.Type == MarketType.Handicap && m.IsMain).Line;
             Assert.True(line < -10, $"línea {line}");

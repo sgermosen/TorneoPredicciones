@@ -1,16 +1,27 @@
 namespace CompeTournament.Backend.Betting
 {
+    using CompeTournament.Backend.Betting.Bets;
     using CompeTournament.Backend.Betting.Catalog;
     using CompeTournament.Backend.Betting.Events;
     using CompeTournament.Backend.Betting.Pricing;
     using CompeTournament.Backend.Betting.Settlement;
     using CompeTournament.Backend.Realtime;
+    using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
 
     public static class BettingModule
     {
-        public static IServiceCollection AddBetting(this IServiceCollection services)
+        public static IServiceCollection AddBetting(this IServiceCollection services, IConfiguration configuration)
         {
+            services.Configure<BettingOptions>(configuration.GetSection("Betting"));
+            services.AddSingleton<BuilderPricer>();
+            services.AddSingleton<LegGrader>();
+            services.AddScoped<ISlipBuilder, SlipBuilder>();
+            services.AddScoped<IBetService, BetService>();
+            services.AddScoped<IBetAccessService, BetAccessService>();
+            services.AddScoped<IBuilderService, BuilderService>();
+            services.AddScoped<IEventSettlementHandler, BetSettlementHandler>();
+            services.AddScoped<IEventLiveHandler, BetLiveHandler>();
             services.AddSingleton<PricingEngine>();
             services.AddSingleton<MarketFactory>();
             services.AddSingleton<MarketGrader>();

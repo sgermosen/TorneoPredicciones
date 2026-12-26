@@ -31,6 +31,33 @@ namespace CompeTournament.Backend.Betting.Settlement
             }
         }
 
+        public bool GradePeriods(SportEvent sportEvent, DateTime now)
+        {
+            var finished = sportEvent.Markets
+                .Where(m => m.Status == MarketStatus.Closed)
+                .Where(m => (m.Period == MarketPeriod.FirstHalf && sportEvent.HalfHomeScore != null && sportEvent.HalfAwayScore != null)
+                    || (m.Period == MarketPeriod.FirstPeriod && sportEvent.FirstHomeScore != null && sportEvent.FirstAwayScore != null))
+                .ToList();
+            foreach (var market in finished)
+            {
+                Apply(market, GradeScore(sportEvent, market), now);
+            }
+
+            return finished.Count > 0;
+        }
+
+        public LegOutcome OutcomeFor(SportEvent sportEvent, Market market, Selection selection, decimal? line)
+        {
+            if (line == selection.Line || market.Status != MarketStatus.Settled)
+            {
+                return market.Status == MarketStatus.Settled || market.Status == MarketStatus.Void ? OutcomeOf(selection) : LegOutcome.Open;
+            }
+
+            return sportEvent.HomeScore == null || sportEvent.AwayScore == null || !IsOfficial(sportEvent, market)
+                ? LegOutcome.Void
+                : MarketRules.Evaluate(market.Type, selection.Code, line, sportEvent.HomeScore.Value, sportEvent.AwayScore.Value);
+        }
+
         public void GradeSpecial(Market market, IReadOnlyCollection<int> winners, DateTime now)
         {
             Apply(market, s => winners.Contains(s.Id) ? LegOutcome.DeadHeat(1, winners.Count) : LegOutcome.Lost, now);

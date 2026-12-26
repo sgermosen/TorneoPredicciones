@@ -101,6 +101,210 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Bet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("ActiveShare")
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("ApplicationUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<long?>("AutoCashOutAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("BoostPercent")
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<long>("CashedOut")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<int?>("ContestEntryId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ContinueOnTie")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("CopiedFromBetId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Folds")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsLive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsShared")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Lines")
+                        .HasColumnType("int");
+
+                    b.Property<long>("MaxPayout")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Odds")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTime>("PlacedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("PotentialPayout")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RequestId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("SettledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("SettledPayout")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SettlementCount")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Stake")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("StakePerLine")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TeaserPoints")
+                        .HasColumnType("decimal(4,1)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<int?>("VoucherKind")
+                        .HasColumnType("int");
+
+                    b.Property<long>("VoucherValue")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("WalletId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("ContestEntryId");
+
+                    b.HasIndex("CopiedFromBetId");
+
+                    b.HasIndex("WalletId");
+
+                    b.HasIndex("ApplicationUserId", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("GroupId", "PlacedAt");
+
+                    b.HasIndex("ApplicationUserId", "Status", "PlacedAt");
+
+                    b.ToTable("Bets");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.BetLeg", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BetId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Deduction")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("EarlyPaid")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("EventName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsBanker")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("Line")
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("ListedStarters")
+                        .HasMaxLength(130)
+                        .HasColumnType("nvarchar(130)");
+
+                    b.Property<string>("MarketName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Odds")
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SelectionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SelectionName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("Share")
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<int>("SportEventId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BetId");
+
+                    b.HasIndex("SelectionId");
+
+                    b.HasIndex("SportEventId", "Status");
+
+                    b.ToTable("BetLegs");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Competition", b =>
                 {
                     b.Property<int>("Id")
@@ -402,6 +606,55 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.HasIndex("TournamentTypeId");
 
                     b.ToTable("Groups");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.GroupBettingRules", b =>
+                {
+                    b.Property<int>("GroupId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CashOutEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("DominicanParlay")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EarlyPayoutEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HideBetsUntilStart")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("LiveEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("MaxPayout")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("MaxStake")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("MinStake")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("OfficialEvents")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WeeklyRefill")
+                        .HasColumnType("int");
+
+                    b.HasKey("GroupId");
+
+                    b.ToTable("GroupBettingRules");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.GroupUser", b =>
@@ -1342,6 +1595,72 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.ToTable("UserTypes");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Voucher", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApplicationUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("BetId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<long>("MaxStake")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("MinLegs")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MinOdds")
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Value")
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BetId");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                    b.HasIndex("ApplicationUserId", "UsedAt", "ExpiresAt");
+
+                    b.ToTable("Vouchers");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Wallet", b =>
                 {
                     b.Property<int>("Id")
@@ -1576,6 +1895,64 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("UserType");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Bet", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.ApplicationUser", "ApplicationUser")
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Bet", "CopiedFromBet")
+                        .WithMany()
+                        .HasForeignKey("CopiedFromBetId");
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId");
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Wallet", "Wallet")
+                        .WithMany()
+                        .HasForeignKey("WalletId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ApplicationUser");
+
+                    b.Navigation("CopiedFromBet");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Wallet");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.BetLeg", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Bet", "Bet")
+                        .WithMany("Legs")
+                        .HasForeignKey("BetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Selection", "Selection")
+                        .WithMany()
+                        .HasForeignKey("SelectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.SportEvent", "SportEvent")
+                        .WithMany()
+                        .HasForeignKey("SportEventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bet");
+
+                    b.Navigation("Selection");
+
+                    b.Navigation("SportEvent");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Competition", b =>
                 {
                     b.HasOne("CompeTournament.Backend.Data.Entities.Group", "Group")
@@ -1684,6 +2061,17 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("CreatedUser");
 
                     b.Navigation("TournamentType");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.GroupBettingRules", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Group");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.GroupUser", b =>
@@ -1972,6 +2360,23 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("TournamentType");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Voucher", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.ApplicationUser", "ApplicationUser")
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Bet", "Bet")
+                        .WithMany()
+                        .HasForeignKey("BetId");
+
+                    b.Navigation("ApplicationUser");
+
+                    b.Navigation("Bet");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Wallet", b =>
                 {
                     b.HasOne("CompeTournament.Backend.Data.ApplicationUser", "ApplicationUser")
@@ -2043,6 +2448,11 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Bet", b =>
+                {
+                    b.Navigation("Legs");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Competition", b =>

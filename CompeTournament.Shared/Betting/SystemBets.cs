@@ -56,7 +56,7 @@ namespace CompeTournament.Shared.Betting
             var ordered = folds.Distinct().OrderBy(f => f).ToList();
             if (ordered.Count == 1 && ordered[0] == legs)
             {
-                return legs == 1 ? "Simple" : $"Combinada de {legs}";
+                return legs == 1 ? "Directa" : $"Combinada de {legs}";
             }
 
             var named = Named.FirstOrDefault(s => s.Legs == legs && s.Folds.SequenceEqual(ordered));

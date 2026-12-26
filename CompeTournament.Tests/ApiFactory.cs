@@ -34,6 +34,7 @@ namespace CompeTournament.Tests
             builder.UseSetting("Tokens:Key", "integration-test-signing-key-should-be-long-enough-0123456789");
             builder.UseSetting("Seed:DefaultPassword", "Torneo2026");
             builder.UseSetting("Scheduler:Enabled", "false");
+            builder.UseSetting("Betting:LiveDelaySeconds", "0");
         }
 
         protected override void Dispose(bool disposing)

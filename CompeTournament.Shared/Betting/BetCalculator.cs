@@ -51,6 +51,31 @@ namespace CompeTournament.Shared.Betting
             return total * fixedPart;
         }
 
+        public static int ReverseChains(int legs) => legs * (legs - 1);
+
+        public static decimal? ConditionalReturn(IReadOnlyList<(LegOutcome Outcome, decimal Odds)> chain, bool continueOnTie)
+        {
+            var units = 1m;
+            foreach (var (outcome, odds) in chain)
+            {
+                if (outcome.Status == LegStatus.Open)
+                {
+                    return null;
+                }
+
+                units += outcome.Multiplier(odds) - 1m;
+                var advances = outcome.Status == LegStatus.Won
+                    || outcome.Status == LegStatus.HalfWon
+                    || (outcome.Status == LegStatus.Void && continueOnTie);
+                if (!advances)
+                {
+                    return units;
+                }
+            }
+
+            return units;
+        }
+
         public static long Payout(decimal stakePerLine, decimal totalMultiplier)
         {
             return (long)Math.Floor(Math.Round(stakePerLine * totalMultiplier, 6, MidpointRounding.AwayFromZero));

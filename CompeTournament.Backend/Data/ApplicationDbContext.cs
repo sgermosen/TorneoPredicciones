@@ -76,6 +76,10 @@
         public DbSet<Market> Markets { get; set; }
         public DbSet<Selection> Selections { get; set; }
         public DbSet<OddsChange> OddsChanges { get; set; }
+        public DbSet<Bet> Bets { get; set; }
+        public DbSet<BetLeg> BetLegs { get; set; }
+        public DbSet<Voucher> Vouchers { get; set; }
+        public DbSet<GroupBettingRules> GroupBettingRules { get; set; }
         public DbSet<RedemptionItem> RedemptionItems { get; set; }
         public DbSet<Redemption> Redemptions { get; set; }
         public DbSet<Notification> Notifications { get; set; }

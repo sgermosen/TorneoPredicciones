@@ -26,6 +26,7 @@ namespace CompeTournament.Backend.Betting.Events
         private readonly MarketGrader _grader;
         private readonly ISportsbookNotifier _notifier;
         private readonly IEnumerable<IEventSettlementHandler> _handlers;
+        private readonly IEnumerable<IEventLiveHandler> _liveHandlers;
         private readonly TimeProvider _clock;
         private readonly ILogger<EventService> _logger;
 
@@ -37,6 +38,7 @@ namespace CompeTournament.Backend.Betting.Events
             MarketGrader grader,
             ISportsbookNotifier notifier,
             IEnumerable<IEventSettlementHandler> handlers,
+            IEnumerable<IEventLiveHandler> liveHandlers,
             TimeProvider clock,
             ILogger<EventService> logger)
         {
@@ -47,6 +49,7 @@ namespace CompeTournament.Backend.Betting.Events
             _grader = grader;
             _notifier = notifier;
             _handlers = handlers.OrderBy(h => h.Order).ToList();
+            _liveHandlers = liveHandlers;
             _clock = clock;
             _logger = logger;
         }
@@ -65,7 +68,8 @@ namespace CompeTournament.Backend.Betting.Events
 
         public async Task<ServiceResult> UpdateLiveAsync(int eventId, LiveScoreRequest update)
         {
-            return await ChangeAsync(eventId, sportEvent =>
+            var graded = false;
+            var saved = await ChangeAsync(eventId, sportEvent =>
             {
                 if (sportEvent.Status != EventStatus.Scheduled && sportEvent.Status != EventStatus.Live)
                 {
@@ -75,7 +79,7 @@ namespace CompeTournament.Backend.Betting.Events
                 if (sportEvent.Status == EventStatus.Scheduled)
                 {
                     sportEvent.Status = EventStatus.Live;
-                    sportEvent.StartedAt = Now();
+                    sportEvent.StartedAt = update.StartedAt ?? Now();
                     foreach (var market in sportEvent.Markets.Where(m => m.Period != MarketPeriod.FullTime && m.Status != MarketStatus.Void))
                     {
                         market.Status = MarketStatus.Closed;
@@ -98,8 +102,22 @@ namespace CompeTournament.Backend.Betting.Events
                     SuspendDecided(sportEvent);
                 }
 
+                graded = _grader.GradePeriods(sportEvent, Now());
                 return ServiceResult.Ok();
             });
+
+            if (!saved.Succeeded)
+            {
+                return saved;
+            }
+
+            foreach (var handler in _liveHandlers)
+            {
+                _context.ChangeTracker.Clear();
+                await handler.LiveAsync(eventId);
+            }
+
+            return graded ? await SettleAsync(eventId, saved) : saved;
         }
 
         public async Task<ServiceResult> FinishAsync(int eventId, EventResultRequest result)
@@ -354,7 +372,9 @@ namespace CompeTournament.Backend.Betting.Events
 
             _context.ChangeTracker.Clear();
             var settledAt = Now();
-            await _context.SportEvents.Where(e => e.Id == eventId).ExecuteUpdateAsync(e => e.SetProperty(x => x.SettledAt, settledAt));
+            await _context.SportEvents
+                .Where(e => e.Id == eventId && (e.Status == EventStatus.Finished || e.Status == EventStatus.Cancelled))
+                .ExecuteUpdateAsync(e => e.SetProperty(x => x.SettledAt, settledAt));
             return ServiceResult.Ok();
         }
 
