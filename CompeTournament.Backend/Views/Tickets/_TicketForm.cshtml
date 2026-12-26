@@ -1,0 +1,14 @@
+@{
+    var error = ViewData.ModelState["codigo"]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<form class="ticket-form" asp-controller="Tickets" asp-action="Index" method="get">
+    <div class="field @(error == null ? null : "has-error")">
+        <label for="codigo">Código del boleto</label>
+        <div class="input-group">
+            <input class="input" id="codigo" name="codigo" value="@ViewData["Code"]" placeholder="7KQ4-MX2D" maxlength="12" required
+                   autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="codigo-ayuda" aria-invalid="@(error == null ? null : "true")" />
+            <button class="button is-primary">Consultar</button>
+        </div>
+        <p class="field-hint" id="codigo-ayuda">@(error ?? "Se ven los boletos que su dueño compartió.")</p>
+    </div>
+</form>

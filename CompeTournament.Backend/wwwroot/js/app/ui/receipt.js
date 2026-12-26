@@ -1,11 +1,11 @@
 import { html, useMemo } from '../core/dom.js';
 import { fullDate, number, time, useOdds } from '../core/format.js';
-import { betStatus } from './bets.js';
+import { betStatus, ticketLink } from './bets.js';
 import { qrPath } from './qr.js';
 
 export function Receipt({ bet }) {
     const format = useOdds();
-    const code = useMemo(() => qrPath(`${location.origin}/app/jugadas/${bet.code}`), [bet.code]);
+    const code = useMemo(() => qrPath(ticketLink(bet)), [bet.code]);
     const open = bet.status === 'Open';
 
     return html`

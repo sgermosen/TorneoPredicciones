@@ -101,20 +101,7 @@ namespace CompeTournament.Tests
 
         private HttpClient Browser() => _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        private async Task<HttpClient> SignInAsync()
-        {
-            var browser = Browser();
-            var login = await browser.GetStringAsync("/Accounts/Login");
-            var response = await browser.PostAsync("/Accounts/Login", new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["Username"] = TestApi.Player1,
-                ["Password"] = "Torneo2026",
-                ["__RequestVerificationToken"] = Find(login, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")
-            }));
-
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-            return browser;
-        }
+        private Task<HttpClient> SignInAsync() => _factory.BrowserAsync(TestApi.Player1);
 
         private static string Find(string page, string pattern) => Regex.Match(page, pattern).Groups[1].Value;
     }

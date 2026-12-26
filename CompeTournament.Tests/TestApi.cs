@@ -1,13 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using CompeTournament.Backend.Data;
 using CompeTournament.Backend.Helpers;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Xunit;
 
 namespace CompeTournament.Tests
 {
@@ -28,6 +32,22 @@ namespace CompeTournament.Tests
             var client = factory.CreateClient();
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
             return client;
+        }
+
+        public static async Task<HttpClient> BrowserAsync(this WebApplicationFactory<Backend.Program> factory, string email)
+        {
+            var browser = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+            var login = await browser.GetStringAsync("/Accounts/Login");
+            var token = Regex.Match(login, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+            var response = await browser.PostAsync("/Accounts/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Username"] = email,
+                ["Password"] = "Torneo2026",
+                ["__RequestVerificationToken"] = token
+            }));
+
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            return browser;
         }
 
         public static async Task<T> InScopeAsync<T>(this WebApplicationFactory<Backend.Program> factory, Func<IServiceProvider, Task<T>> action)

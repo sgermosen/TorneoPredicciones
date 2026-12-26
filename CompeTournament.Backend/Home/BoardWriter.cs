@@ -16,10 +16,6 @@ namespace CompeTournament.Backend.Home
         private const string DarkInk = "#000000";
         private const string LightInk = "#FFFFFF";
 
-        private static readonly CultureInfo Spanish = new CultureInfo("es-DO");
-
-        public static string Day(DateTime date) => date.ToString("dddd d 'de' MMMM", Spanish);
-
         public static BoardGame Write(EventSummaryDto sportEvent, DateTime now, TimeZoneInfo zone)
         {
             var live = sportEvent.Status == EventStatus.Live;
@@ -53,7 +49,7 @@ namespace CompeTournament.Backend.Home
                 Name = sportEvent.Name,
                 Competition = sportEvent.Competition,
                 Live = live,
-                When = live ? sportEvent.Clock ?? "En vivo" : When(sportEvent.StartsAt.ToTournamentTime(zone), now),
+                When = live ? sportEvent.Clock ?? "En vivo" : SpanishDates.When(sportEvent.StartsAt.ToTournamentTime(zone), now),
                 Lines = lines
             };
         }
@@ -98,18 +94,6 @@ namespace CompeTournament.Backend.Home
         }
 
         private static string Price(decimal odds) => OddsConverter.Format(odds, OddsFormat.American).Replace('-', '−');
-
-        private static string When(DateTime start, DateTime now)
-        {
-            var time = start.ToString("h:mm tt", Spanish);
-            var days = (start.Date - now.Date).Days;
-            return days switch
-            {
-                0 => $"Hoy, {time}",
-                1 => $"Mañana, {time}",
-                _ => $"{start.ToString("dddd d", Spanish)}, {time}"
-            };
-        }
 
         private static string Initials(CompetitorDto team)
         {

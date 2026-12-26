@@ -63,7 +63,7 @@ namespace CompeTournament.Backend.Home
 
             return new LandingViewModel
             {
-                Today = BoardWriter.Day(today),
+                Today = SpanishDates.Day(today),
                 WelcomeGrant = _wallet.WelcomeGrant,
                 Board = live.Concat(next).Select(e => BoardWriter.Write(e, today, _timeZone)).ToList(),
                 Sports = await _context.Sports.Where(s => s.Active && !GenericSports.Contains(s.Code)).OrderBy(s => s.Order).Select(s => s.Name).ToListAsync()

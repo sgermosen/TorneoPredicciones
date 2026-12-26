@@ -1,0 +1,66 @@
+@model TicketViewModel
+@{
+    ViewData["Title"] = $"Boleto {Model.Code}";
+    ViewData["Description"] = $"{Model.Kind} a cuota {Model.Odds}. Mira cómo va o repítela con fichas, sin dinero.";
+}
+
+<div class="public-width ticket-page">
+    <article class="paper is-ticket">
+        <div class="paper-sheet">
+            <header>
+                <p>@Model.Code</p>
+                <p class="paper-mark is-@Model.Mark.Tone"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="/img/icons.svg#@Model.Mark.Icon" /></svg>@Model.Mark.Text</p>
+            </header>
+            <h1 class="paper-title">@Model.Kind</h1>
+            @if (Model.Progress != null)
+            {
+                <p class="paper-note">@Model.Progress</p>
+            }
+            <ol>
+                @foreach (var leg in Model.Legs)
+                {
+                    <li>
+                        <div>
+                            <strong>@leg.Selection</strong>
+                            <small>@leg.Market</small>
+                            <small>@leg.Event</small>
+                            <small>@leg.When@if (leg.Score != null)
+                                {<text>, <b class="paper-score">@leg.Score</b></text>}</small>
+                            @if (leg.Note != null)
+                            {
+                                <small>@leg.Note</small>
+                            }
+                            <p class="paper-mark is-@leg.Mark.Tone"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="/img/icons.svg#@leg.Mark.Icon" /></svg>@leg.Mark.Text</p>
+                        </div>
+                        <b>@leg.Odds</b>
+                    </li>
+                }
+            </ol>
+            <dl>
+                <div><dt>Cuota</dt><dd>@Model.Odds</dd></div>
+                @if (Model.PayoutPerHundred > 0)
+                {
+                    <div><dt>Cada 100 fichas @(Model.Open ? "cobran" : "cobraron")</dt><dd>@Model.PayoutPerHundred.ToString("N0")</dd></div>
+                }
+            </dl>
+            <p class="paper-note">Jugado el @Model.PlacedAt</p>
+        </div>
+    </article>
+    <div class="ticket-side">
+        @if (Model.CanRepeat)
+        {
+            <section>
+                <h2>¿Te gusta? Repítela</h2>
+                <p class="public-lead">Entra y te la dejamos lista en tu boleto, con las cuotas de ahora. Tú decides cuántas fichas pones.</p>
+                <p class="hero-actions">
+                    <a class="button is-primary" href="/app/jugadas/@Model.Code">Entrar y repetirla</a>
+                    <a class="button is-ghost" asp-controller="Accounts" asp-action="Register">Crear cuenta</a>
+                </p>
+            </section>
+        }
+        <section>
+            <h2>Consulta otro boleto</h2>
+            <partial name="_TicketForm" />
+        </section>
+    </div>
+</div>

@@ -4,7 +4,7 @@ import { moment, number } from '../core/format.js';
 import { useTitle } from '../core/router.js';
 import { session$ } from '../core/session.js';
 import { useStore } from '../core/store.js';
-import { BetCard, reuseBet } from '../ui/bets.js';
+import { BetCard, reuseBet, ticketLink } from '../ui/bets.js';
 import { AmountInput, Switch } from '../ui/controls.js';
 import { Loader, toast } from '../ui/feedback.js';
 import { Icon } from '../ui/icon.js';
@@ -64,7 +64,7 @@ function AutoCashOut({ bet, onChange }) {
 }
 
 function ShareBox({ bet, onChange }) {
-    const link = `${location.origin}/app/jugadas/${bet.code}`;
+    const link = ticketLink(bet);
     const code = useMemo(() => qrPath(link), [link]);
 
     async function change(shared) {

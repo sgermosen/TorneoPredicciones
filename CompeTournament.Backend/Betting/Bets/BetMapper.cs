@@ -1,5 +1,6 @@
 namespace CompeTournament.Backend.Betting.Bets
 {
+    using CompeTournament.Backend.Betting.Catalog;
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Shared.Betting;
     using CompeTournament.Shared.Bets;
@@ -78,7 +79,7 @@ namespace CompeTournament.Backend.Betting.Bets
             {
                 SelectionId = leg.SelectionId,
                 EventId = leg.SportEventId,
-                SportCode = leg.SportEvent.Competition?.Sport?.Code,
+                SportCode = leg.SportEvent.Competition.Sport.Code,
                 EventName = leg.EventName,
                 MarketName = leg.MarketName,
                 SelectionName = leg.SelectionName,
@@ -93,7 +94,8 @@ namespace CompeTournament.Backend.Betting.Bets
                 EventStatus = leg.SportEvent.Status,
                 Clock = leg.SportEvent.Clock,
                 HomeScore = leg.SportEvent.HomeScore,
-                AwayScore = leg.SportEvent.AwayScore
+                AwayScore = leg.SportEvent.AwayScore,
+                HomeFirst = SportProfiles.Get(leg.SportEvent.Competition.Sport.Code).HomeFirst
             };
         }
 

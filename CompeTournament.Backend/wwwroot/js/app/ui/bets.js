@@ -30,6 +30,10 @@ const legIcons = {
     DeadHeat: ['circle-check', 'draw']
 };
 
+export function ticketLink(bet) {
+    return `${location.origin}${bet.wallet === 'Personal' ? '/boleto' : '/app/jugadas'}/${bet.code}`;
+}
+
 export function BetCard({ bet, compact, onChange }) {
     const format = useOdds();
     const status = betStatus[bet.status];
@@ -73,7 +77,7 @@ export function BetLeg({ leg }) {
                 <${Link} to=${`/app/eventos/${leg.eventId}`}>${leg.eventName}</${Link}>
                 <small>
                     ${live ? html`<span class="live-tag"><span class="live-dot"></span>${leg.clock || 'En vivo'}</span>` : moment(leg.startsAt)}
-                    ${played && leg.homeScore !== null && html` · <strong>${leg.awayScore}–${leg.homeScore}</strong>`}
+                    ${played && leg.homeScore !== null && html` · <strong>${leg.homeFirst ? `${leg.homeScore}–${leg.awayScore}` : `${leg.awayScore}–${leg.homeScore}`}</strong>`}
                     ${leg.note && ` · ${leg.note}`}
                 </small>
             </div>

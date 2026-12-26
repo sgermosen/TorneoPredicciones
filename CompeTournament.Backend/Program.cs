@@ -122,14 +122,8 @@ namespace CompeTournament.Backend
             builder.Services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-                options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        Window = TimeSpan.FromMinutes(1),
-                        PermitLimit = 10,
-                        QueueLimit = 0
-                    }));
+                options.AddPolicy("auth", context => PerMinute(context, 10));
+                options.AddPolicy("tickets", context => PerMinute(context, 30));
             });
 
             var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
@@ -176,6 +170,7 @@ namespace CompeTournament.Backend
             builder.Services.AddMemoryCache();
             builder.Services.AddScoped<IHomeService, HomeService>();
             builder.Services.AddScoped<ILandingService, LandingService>();
+            builder.Services.AddScoped<ITicketService, TicketService>();
 
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddScoped<ITournamentTypeRepository, TournamentTypeRepository>();
@@ -298,6 +293,18 @@ namespace CompeTournament.Backend
                 pattern: "{controller=Home}/{action=Index}/{id?}");
 
             app.Run();
+        }
+
+        private static RateLimitPartition<string> PerMinute(HttpContext context, int requests)
+        {
+            return RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    Window = TimeSpan.FromMinutes(1),
+                    PermitLimit = requests,
+                    QueueLimit = 0
+                });
         }
 
         private static string ResolveSigningKey(WebApplicationBuilder builder)

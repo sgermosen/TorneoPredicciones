@@ -102,5 +102,7 @@ namespace CompeTournament.Shared.Bets
         public int? HomeScore { get; set; }
 
         public int? AwayScore { get; set; }
+
+        public bool HomeFirst { get; set; }
     }
 }
