@@ -511,17 +511,17 @@ namespace CompeTournament.Backend.Betting.Bets
                 return;
             }
 
-            var key = $"bet:{bet.Id}:settle:{bet.SettlementCount}";
-            var missing = -(bet.Wallet.Balance + amount);
-            if (missing > 0)
-            {
-                await PostAsync(bet, missing, WalletReasons.BetCorrection, "La casa cubre la diferencia de una corrección", $"{key}:cover");
-            }
-
             var reason = isCorrection ? WalletReasons.BetCorrection
                 : bet.Status == BetStatus.Void ? WalletReasons.BetRefund
                 : WalletReasons.BetWon;
-            await PostAsync(bet, amount, reason, isCorrection ? "Corrección del resultado" : BetMapper.KindName(bet), key);
+            await _wallets.SettleAsync(bet.Wallet, new WalletMovement
+            {
+                Amount = amount,
+                Reason = reason,
+                Description = isCorrection ? "Corrección del resultado" : BetMapper.KindName(bet),
+                Reference = Reference(bet),
+                Key = $"bet:{bet.Id}:settle:{bet.SettlementCount}"
+            });
         }
 
         private Task<ServiceResult<WalletEntry>> PostAsync(Bet bet, long amount, string reason, string description, string key)

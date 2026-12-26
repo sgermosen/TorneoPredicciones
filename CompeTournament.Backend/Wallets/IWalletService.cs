@@ -12,5 +12,7 @@ namespace CompeTournament.Backend.Wallets
         Task<long> GetBalanceAsync(string userId, WalletKind kind, int scopeId = 0);
 
         Task<ServiceResult<WalletEntry>> PostAsync(Wallet wallet, WalletMovement movement);
+
+        Task SettleAsync(Wallet wallet, WalletMovement movement);
     }
 }

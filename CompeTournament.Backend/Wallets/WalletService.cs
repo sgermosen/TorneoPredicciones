@@ -101,5 +101,23 @@ namespace CompeTournament.Backend.Wallets
 
             return ServiceResult<WalletEntry>.Ok(entry);
         }
+
+        public async Task SettleAsync(Wallet wallet, WalletMovement movement)
+        {
+            var missing = -(wallet.Balance + movement.Amount);
+            if (missing > 0)
+            {
+                await PostAsync(wallet, new WalletMovement
+                {
+                    Amount = missing,
+                    Reason = WalletReasons.BetCorrection,
+                    Description = "La casa cubre la diferencia de una corrección",
+                    Reference = movement.Reference,
+                    Key = $"{movement.Key}:cover"
+                });
+            }
+
+            await PostAsync(wallet, movement);
+        }
     }
 }
