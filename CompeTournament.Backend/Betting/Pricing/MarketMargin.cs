@@ -20,32 +20,12 @@ namespace CompeTournament.Backend.Betting.Pricing
             return OddsConverter.SnapToLadder(1m / probability);
         }
 
-        public static IReadOnlyList<decimal> FairProbabilities(IReadOnlyList<decimal> odds)
+        public static IReadOnlyList<decimal> Remove(IReadOnlyList<decimal> odds)
         {
-            var overround = Overround(odds);
-            return odds.Select(o => 1m / o / overround).ToList();
-        }
-
-        public static IReadOnlyList<decimal> FairProbabilitiesByPower(IReadOnlyList<decimal> odds)
-        {
-            var implied = odds.Select(o => (double)(1m / o)).ToList();
-            double low = 0.1, high = 10;
-
-            for (var i = 0; i < 80; i++)
-            {
-                var middle = (low + high) / 2;
-                if (implied.Sum(p => Math.Pow(p, middle)) > 1)
-                {
-                    low = middle;
-                }
-                else
-                {
-                    high = middle;
-                }
-            }
-
-            var exponent = (low + high) / 2;
-            return implied.Select(p => (decimal)Math.Pow(p, exponent)).ToList();
+            var margin = (Overround(odds) - 1m) / odds.Count;
+            var fair = odds.Select(o => Math.Max(MinProbability, 1m / o - margin)).ToList();
+            var total = fair.Sum();
+            return fair.Select(p => p / total).ToList();
         }
     }
 }

@@ -87,18 +87,18 @@ namespace CompeTournament.Tests.Betting
             Assert.InRange(MarketMargin.Overround(threeWay), 1.03m, 1.09m);
         }
 
-        [Fact]
-        public void RemovingTheMargin_ReturnsProbabilitiesThatAddUpToOne()
+        [Theory]
+        [InlineData(0.045, 0.595, 0.405)]
+        [InlineData(0.05, 0.48, 0.27, 0.25)]
+        [InlineData(0.16, 0.42, 0.25, 0.15, 0.09, 0.05, 0.03, 0.01)]
+        public void RemovingTheMargin_GivesBackTheProbabilityOfTheModel(double margin, params double[] fair)
         {
-            var odds = new List<decimal> { 1.25m, 6.0m, 13.0m };
+            var odds = fair.Select(p => MarketMargin.Apply((decimal)p, (decimal)margin, fair.Length)).ToList();
 
-            var proportional = MarketMargin.FairProbabilities(odds);
-            var power = MarketMargin.FairProbabilitiesByPower(odds);
+            var recovered = MarketMargin.Remove(odds);
 
-            Assert.InRange(proportional.Sum(), 0.9999m, 1.0001m);
-            Assert.InRange(power.Sum(), 0.9999m, 1.0001m);
-            Assert.True(power[0] > proportional[0]);
-            Assert.True(power[2] < proportional[2]);
+            Assert.InRange(recovered.Sum(), 0.9999m, 1.0001m);
+            Assert.All(recovered.Zip(fair), pair => Assert.InRange((double)pair.First, pair.Second - 0.008, pair.Second + 0.008));
         }
 
         private static ScoreGrid Football(double home, double away)
