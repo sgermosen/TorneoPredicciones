@@ -1,5 +1,5 @@
 import { html, useState } from '../core/dom.js';
-import { useApi } from '../core/api.js';
+import { query, useApi, usePages } from '../core/api.js';
 import { useTitle } from '../core/router.js';
 import { sportIcon } from '../core/sports.js';
 import { More, Tabs } from '../ui/controls.js';
@@ -9,9 +9,8 @@ import { Empty, Loader } from '../ui/feedback.js';
 export default function Races() {
     useTitle('Carreras');
     const [sport, setSport] = useState('all');
-    const [size, setSize] = useState(20);
     const sports = useApi('sportsbook/sports');
-    const races = useApi(`sportsbook/events?format=Field&pageSize=${size}${sport === 'all' ? '' : `&sport=${sport}`}`);
+    const races = usePages(query('sportsbook/events', { format: 'Field', sport: sport === 'all' ? null : sport }));
     const options = (sports.data ?? [])
         .filter(item => item.format === 'Field' && item.live + item.upcoming > 0)
         .map(item => ({ value: item.code, label: item.name, icon: sportIcon(item.code), count: item.live + item.upcoming }));
@@ -24,6 +23,6 @@ export default function Races() {
                 ? html`<${Empty} icon="horse" title="No hay carreras programadas">Aquí salen hipismo, Fórmula 1, ciclismo, atletismo y más.</${Empty}>`
                 : html`
                     <${EventList} events=${data.items} />
-                    <${More} data=${data} loading=${races.loading} onMore=${() => setSize(size + 20)} />`}
+                    <${More} request=${races} />`}
         </${Loader}>`;
 }

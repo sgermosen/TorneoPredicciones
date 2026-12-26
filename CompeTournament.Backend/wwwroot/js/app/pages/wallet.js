@@ -1,5 +1,5 @@
 import { html, classes, useState } from '../core/dom.js';
-import { query, useApi } from '../core/api.js';
+import { query, usePages } from '../core/api.js';
 import { difference, moment, number } from '../core/format.js';
 import { Link, pathForReference, useTitle } from '../core/router.js';
 import { session$ } from '../core/session.js';
@@ -29,9 +29,8 @@ export default function Wallet() {
     const { wallets, points } = useStore(session$);
     const all = [...wallets, ...points];
     const [chosen, setChosen] = useState('Personal:0');
-    const [size, setSize] = useState(30);
     const [kind, scopeId] = chosen.split(':');
-    const entries = useApi(query('wallet/entries', { kind, scopeId, pageSize: size }));
+    const entries = usePages(query('wallet/entries', { kind, scopeId }), 30);
 
     return html`
         <h1 class="page-title">Billetera</h1>
@@ -42,7 +41,7 @@ export default function Wallet() {
                 const isPoints = wallet.kind.endsWith('Points');
                 return html`
                     <li key=${key}>
-                        <button type="button" class=${classes('wallet-card', key === chosen && 'is-selected')} aria-pressed=${key === chosen ? 'true' : 'false'} onClick=${() => { setChosen(key); setSize(30); }}>
+                        <button type="button" class=${classes('wallet-card', key === chosen && 'is-selected')} aria-pressed=${key === chosen ? 'true' : 'false'} onClick=${() => setChosen(key)}>
                             <${Icon} name=${isPoints ? 'award' : 'coins'} />
                             <span>${wallet.name}</span>
                             <strong class="condensed">${number(wallet.balance)}</strong>
@@ -59,7 +58,7 @@ export default function Wallet() {
                     <ul class="ledger">
                         ${data.items.map(entry => html`<${Entry} key=${entry.id} entry=${entry} />`)}
                     </ul>
-                    <${More} data=${data} loading=${entries.loading} onMore=${() => setSize(size + 30)} />`}
+                    <${More} request=${entries} />`}
         </${Loader}>`;
 }
 

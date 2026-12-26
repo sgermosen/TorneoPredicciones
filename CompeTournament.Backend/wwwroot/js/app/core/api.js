@@ -102,6 +102,47 @@ export function forget(prefix) {
     [...cache.keys()].filter(key => key.startsWith(prefix)).forEach(key => cache.delete(key));
 }
 
+export function usePages(path, pageSize = 20) {
+    const [wanted, setWanted] = useState({ path, pages: 1 });
+    const pages = wanted.path === path ? wanted.pages : 1;
+    const key = `${path}#${pages}`;
+    const [state, setState] = useState(() => ({ path, data: cache.get(key), error: null, loading: true }));
+    const current = useRef(null);
+
+    const load = useCallback(async () => {
+        current.current?.abort();
+        const controller = new AbortController();
+        current.current = controller;
+        setState(previous => ({ path, data: cache.get(key) ?? (previous.path === path ? previous.data : undefined), error: null, loading: true }));
+
+        try {
+            const separator = path.includes('?') ? '&' : '?';
+            const results = await Promise.all(Array.from({ length: pages }, (_, index) =>
+                api.get(`${path}${separator}pageSize=${pageSize}&page=${index + 1}`, { signal: controller.signal })));
+            const data = { ...results[pages - 1], items: results.flatMap(result => result.items) };
+            cache.set(key, data);
+            setState({ path, data, error: null, loading: false });
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                setState(previous => ({ ...previous, error, loading: false }));
+            }
+        }
+    }, [key, pageSize]);
+
+    useEffect(() => {
+        load();
+        return () => current.current?.abort();
+    }, [load]);
+
+    return {
+        data: state.path === path ? state.data : undefined,
+        error: state.error,
+        loading: state.loading,
+        reload: load,
+        more: () => setWanted({ path, pages: pages + 1 })
+    };
+}
+
 export function useApi(path) {
     const [state, setState] = useState(() => ({ data: cache.get(path), error: null, loading: Boolean(path) }));
     const current = useRef(null);

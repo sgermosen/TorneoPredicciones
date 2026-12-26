@@ -105,6 +105,6 @@ export function Countdown({ to, prefix, onEnd }) {
     return html`<time class=${classes('countdown', left < 300000 && 'is-near')} datetime=${to}>${prefix}${left <= 0 ? 'Cerrado' : until(to, now)}</time>`;
 }
 
-export function More({ data, onMore, loading }) {
-    return data.hasMore && html`<button type="button" class="button is-wide" disabled=${loading} onClick=${onMore}>${loading ? 'Cargando…' : 'Ver más'}</button>`;
+export function More({ request }) {
+    return request.data.hasMore && html`<button type="button" class="button is-wide" disabled=${request.loading} onClick=${request.more}>${request.loading ? 'Cargando…' : 'Ver más'}</button>`;
 }
