@@ -9,6 +9,10 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [Sqlite, SqlServer]
     steps:
       - uses: actions/checkout@v7
 
@@ -22,6 +26,15 @@ jobs:
 
       - name: Build
         run: dotnet build CompeTournament.Tests/CompeTournament.Tests.csproj -c Release --no-restore
+
+      - name: Start SQL Server
+        if: matrix.database == 'SqlServer'
+        run: |
+          password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          docker run -d --name db -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$password" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          timeout 120 sh -c "until docker exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '$password' -C -b -Q 'SELECT 1' > /dev/null 2>&1; do sleep 2; done"
+          echo "TEST_SQLSERVER=Server=localhost;User Id=sa;Password=$password;TrustServerCertificate=true" >> "$GITHUB_ENV"
 
       - name: Test
         run: dotnet test CompeTournament.Tests/CompeTournament.Tests.csproj -c Release --no-build --logger "console;verbosity=normal"

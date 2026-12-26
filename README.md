@@ -139,6 +139,15 @@ Tokens__Key=<clave-fuerte>
 dotnet test CompeTournament.Tests
 ```
 
+Corren sobre SQLite sin instalar nada. Para correrlas sobre SQL Server, indica un
+servidor de pruebas en `TEST_SQLSERVER`; cada grupo de pruebas crea su propia base
+y la borra al terminar:
+
+```bash
+export TEST_SQLSERVER="Server=localhost;User Id=sa;Password=<clave>;TrustServerCertificate=true"
+dotnet test CompeTournament.Tests
+```
+
 ## App móvil
 
 Ver [CompeTournament.Mobile/README.md](CompeTournament.Mobile/README.md) para la
