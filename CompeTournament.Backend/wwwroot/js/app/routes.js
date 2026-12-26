@@ -7,6 +7,7 @@ export const routes = [
     { path: 'eventos/:id', load: () => import('./pages/event.js') },
     { path: 'carreras', load: () => import('./pages/races.js') },
     { path: 'resultados', load: () => import('./pages/results.js') },
+    { path: 'cuotas', load: () => import('./pages/calibration.js') },
     { path: 'buscar', load: () => import('./pages/search.js') },
     { path: 'jugadas', load: () => import('./pages/bets.js') },
     { path: 'jugadas/:code', load: () => import('./pages/bet.js') },

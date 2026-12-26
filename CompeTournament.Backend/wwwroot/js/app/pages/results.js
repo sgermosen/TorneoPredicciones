@@ -35,7 +35,8 @@ export default function Results() {
                             <ul>${group.events.map(event => html`<${Result} key=${event.id} event=${event} />`)}</ul>
                         </section>`)}
                     <${More} request=${events} />`}
-        </${Loader}>`;
+        </${Loader}>
+        <p class="page-end"><${Link} to="/app/cuotas" class="link">¿Se cumplen las cuotas?<${Icon} name="chevron-right" size=${16} /></${Link}></p>`;
 }
 
 function DayPicker({ value, onChange }) {

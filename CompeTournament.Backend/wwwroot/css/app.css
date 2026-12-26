@@ -525,6 +525,13 @@ option { background: var(--surface); color: var(--text); }
 .chart-column.is-active path { filter: brightness(1.15); }
 .chart-column:focus-visible { outline: none; }
 .chart-column:focus-visible .chart-hit { stroke: var(--accent); }
+.chart-band { fill: color-mix(in srgb, var(--series) 16%, transparent); }
+.chart-guide { stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.chart-mark { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+.chart-point { outline: none; }
+.chart-point.is-off .chart-mark { fill: var(--surface); stroke: var(--loss); stroke-width: 3; }
+.chart-point.is-active .chart-mark { filter: brightness(1.15); }
+.chart-point:focus-visible .chart-hit { stroke: var(--accent); }
 .chart-tip { position: absolute; top: 0; z-index: 2; min-width: 120px; padding: 8px 11px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); box-shadow: var(--shadow); font-size: 14px; pointer-events: none; transform: translateX(10px); }
 .chart-tip.is-left { transform: translateX(calc(-100% - 10px)); }
 .chart-tip small { color: var(--muted); }
@@ -551,6 +558,15 @@ option { background: var(--surface); color: var(--text); }
 .progress.is-win span { background: var(--win); }
 .progress.is-info span { background: var(--info); }
 
+.calibration { margin-top: var(--s3); }
+.calibration .section-title { margin-top: 0; }
+.calibration .legend { margin: var(--s2) 0; font-size: 14px; }
+.calibration-key { flex: none; width: 14px; height: 14px; }
+.calibration-key.is-ok { border-radius: 50%; background: var(--series); }
+.calibration-key.is-off { border: 3px solid var(--loss); border-radius: 50%; }
+.calibration-key.is-band { border-radius: 3px; background: color-mix(in srgb, var(--series) 22%, transparent); }
+.calibration-key.is-guide { height: 0; border-top: 2px dashed var(--line-strong); }
+
 .insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s3); }
 .insight { padding: var(--s4); }
 .insight h3 { font-size: 16px; font-weight: 600; line-height: 1.25; }
@@ -576,6 +592,9 @@ option { background: var(--surface); color: var(--text); }
 .input-group .input { flex: 1; min-width: 0; font-size: 20px; text-transform: uppercase; }
 
 .page-tools { display: flex; align-items: center; gap: var(--s2); }
+.page-intro { max-width: 68ch; margin: 0 0 var(--s4); color: var(--muted); }
+.page-end { margin-top: var(--s5); text-align: center; }
+.page-filters { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-bottom: var(--s4); }
 
 .day-picker { display: flex; align-items: center; gap: 2px; }
 .day-picker label { display: flex; align-items: center; gap: 10px; }

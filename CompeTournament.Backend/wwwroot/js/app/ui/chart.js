@@ -3,7 +3,7 @@ import { Icon } from './icon.js';
 
 const margin = { top: 12, right: 12, bottom: 26, left: 52 };
 
-function useWidth() {
+export function useWidth() {
     const box = useRef(null);
     const [width, setWidth] = useState(0);
 
@@ -28,7 +28,7 @@ function niceTicks(min, max, size = 3) {
     return ticks;
 }
 
-function ChartBox({ label, legend, table, children }) {
+export function ChartBox({ label, legend, table, children }) {
     const [asTable, setAsTable] = useState(false);
     return html`
         <figure class="chart">
