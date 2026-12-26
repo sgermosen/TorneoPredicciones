@@ -5,6 +5,7 @@ namespace CompeTournament.Backend.Betting
     using CompeTournament.Backend.Betting.Events;
     using CompeTournament.Backend.Betting.Pricing;
     using CompeTournament.Backend.Betting.Settlement;
+    using CompeTournament.Backend.Plays;
     using CompeTournament.Backend.Realtime;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +18,9 @@ namespace CompeTournament.Backend.Betting
             services.AddSingleton<BuilderPricer>();
             services.AddSingleton<LegGrader>();
             services.AddScoped<ISlipBuilder, SlipBuilder>();
-            services.AddScoped<IBetService, BetService>();
+            services.AddScoped<BetService>();
+            services.AddScoped<IBetService>(s => s.GetRequiredService<BetService>());
+            services.AddScoped<IOpenPlays>(s => s.GetRequiredService<BetService>());
             services.AddScoped<IBetAccessService, BetAccessService>();
             services.AddScoped<IBuilderService, BuilderService>();
             services.AddScoped<IEventSettlementHandler, BetSettlementHandler>();

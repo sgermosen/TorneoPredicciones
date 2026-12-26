@@ -25,6 +25,11 @@ namespace CompeTournament.Backend.Plays
         public async Task OpenAsync(Play play)
         {
             play.PlacedAt = _clock.GetUtcNow().UtcDateTime;
+            if (play.SportEventId != null && !play.IsVirtual)
+            {
+                play.IsVirtual = await _context.SportEvents.AnyAsync(e => e.Id == play.SportEventId && e.Competition.IsVirtual);
+            }
+
             _context.Plays.Add(play);
             await _context.SaveChangesAsync();
 

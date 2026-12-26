@@ -1193,6 +1193,9 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Property<bool>("IsLive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsVirtual")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Legs")
                         .HasColumnType("int");
 

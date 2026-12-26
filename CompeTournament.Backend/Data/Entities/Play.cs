@@ -55,6 +55,8 @@ namespace CompeTournament.Backend.Data.Entities
 
         public bool IsLive { get; set; }
 
+        public bool IsVirtual { get; set; }
+
         public PlayOutcome Outcome { get; set; }
 
         public DateTime PlacedAt { get; set; }

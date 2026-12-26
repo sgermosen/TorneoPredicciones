@@ -22,7 +22,7 @@ namespace CompeTournament.Backend.Betting.Bets
     using System.Linq;
     using System.Threading.Tasks;
 
-    public class BetService : IBetService
+    public class BetService : IBetService, IOpenPlays
     {
         private readonly ApplicationDbContext _context;
         private readonly ITransactionRunner _transactions;
@@ -134,16 +134,7 @@ namespace CompeTournament.Backend.Betting.Bets
                     return ServiceResult.Fail(ServiceError.Conflict, "Esa jugada ya no se puede anular.");
                 }
 
-                bet.Status = BetStatus.Cancelled;
-                bet.SettledAt = Now();
-                bet.Version++;
-                await RestoreVoucherAsync(bet);
-                if (bet.VoucherKind != VoucherKind.FreeBet)
-                {
-                    await PostAsync(bet, bet.Stake, WalletReasons.BetRefund, "Jugada anulada", $"bet:{bet.Id}:cancel");
-                }
-
-                await NotifyClosedAsync(bet);
+                await RefundAsync(bet, "Jugada anulada");
                 return ServiceResult.Ok();
             });
 
@@ -153,6 +144,20 @@ namespace CompeTournament.Backend.Betting.Bets
             }
 
             return result;
+        }
+
+        async Task IOpenPlays.CancelAsync(string userId, string reason)
+        {
+            await _transactions.RunAsync(async () =>
+            {
+                var bets = await Full().Where(b => b.ApplicationUserId == userId && b.Status == BetStatus.Open).ToListAsync();
+                foreach (var bet in bets)
+                {
+                    await RefundAsync(bet, reason);
+                }
+
+                return ServiceResult.Ok();
+            });
         }
 
         public async Task<ServiceResult<CashOutQuoteDto>> CashOutValueAsync(string userId, string code)
@@ -536,6 +541,22 @@ namespace CompeTournament.Backend.Betting.Bets
             });
         }
 
+        private async Task RefundAsync(Bet bet, string description)
+        {
+            bet.Status = BetStatus.Cancelled;
+            bet.SettledAt = Now();
+            bet.Version++;
+            await RestoreVoucherAsync(bet);
+
+            if (bet.VoucherKind != VoucherKind.FreeBet)
+            {
+                bet.SettledPayout = (long)Math.Round(bet.Stake * bet.ActiveShare, MidpointRounding.AwayFromZero);
+                await PostAsync(bet, bet.SettledPayout, WalletReasons.BetRefund, description, $"bet:{bet.Id}:cancel");
+            }
+
+            await NotifyClosedAsync(bet);
+        }
+
         private async Task RestoreVoucherAsync(Bet bet)
         {
             var voucher = await _context.Vouchers.FirstOrDefaultAsync(v => v.BetId == bet.Id);
@@ -566,7 +587,8 @@ namespace CompeTournament.Backend.Betting.Bets
                 Staked = draft.IsFree ? 0 : bet.Stake,
                 Odds = bet.Odds,
                 Legs = bet.Legs.Count,
-                IsLive = bet.IsLive
+                IsLive = bet.IsLive,
+                IsVirtual = events.Any(e => e.Competition.IsVirtual)
             };
         }
 
@@ -588,8 +610,7 @@ namespace CompeTournament.Backend.Betting.Bets
 
         private async Task NotifyClosedAsync(Bet bet)
         {
-            var isRefund = bet.Status == BetStatus.Cancelled && bet.VoucherKind != VoucherKind.FreeBet;
-            await _plays.CloseAsync(bet.ApplicationUserId, Reference(bet), Outcome(bet), isRefund ? bet.Stake : bet.Payout);
+            await _plays.CloseAsync(bet.ApplicationUserId, Reference(bet), Outcome(bet), bet.Payout);
             foreach (var listener in _listeners)
             {
                 await listener.ClosedAsync(bet);

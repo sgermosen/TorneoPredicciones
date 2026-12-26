@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CompeTournament.Backend.Data;
 using CompeTournament.Backend.Data.Entities;
 using CompeTournament.Backend.Plays;
+using CompeTournament.Shared.Bets;
 using CompeTournament.Shared.Plays;
 using CompeTournament.Shared.Sportsbook;
 using CompeTournament.Shared.Tournaments;
@@ -64,6 +65,41 @@ namespace CompeTournament.Tests
             var play = await PlayAsync($"bet:{bet.Code}");
             Assert.Equal(PlayOutcome.Cancelled, play.Outcome);
             Assert.Equal(80, play.Returned);
+        }
+
+        [Fact]
+        public async Task Open_bets_are_refunded_when_a_player_leaves()
+        {
+            var client = await _factory.ClientForAsync(TestApi.Player2);
+            var userId = await _factory.UserIdAsync(TestApi.Player2);
+            var before = await client.BalanceAsync();
+            var id = await _factory.MatchAsync();
+            await _factory.InScopeAsync(services => services.GetRequiredService<ApplicationDbContext>().Competitions
+                .Where(c => c.Events.Any(e => e.Id == id))
+                .ExecuteUpdateAsync(c => c.SetProperty(x => x.IsVirtual, true)));
+            var home = (await _factory.EventAsync(id)).Selection(MarketType.Winner, SelectionCodes.Home);
+            var single = await client.PlaceAsync(BetSeed.Slip(200, home));
+            var partial = await client.PlaceAsync(BetSeed.Slip(400, home));
+            var value = await client.GetAsync<CashOutQuoteDto>($"/api/bets/{partial.Code}/cashout");
+            await client.PostAsJsonAsync($"/api/bets/{partial.Code}/cashout", new CashOutRequest { Percent = 50, ExpectedValue = value.Value });
+            var cashed = (await client.BetAsync(partial.Code)).CashedOut;
+
+            await _factory.InScopeAsync(async services =>
+            {
+                foreach (var plays in services.GetServices<IOpenPlays>())
+                {
+                    await plays.CancelAsync(userId, "Cuenta en pausa");
+                }
+
+                return true;
+            });
+
+            Assert.Equal(BetStatus.Cancelled, (await client.BetAsync(single.Code)).Status);
+            Assert.Equal(before - 200 + cashed, await client.BalanceAsync());
+            Assert.True(await _factory.LedgerMatchesAsync());
+            var play = await PlayAsync($"bet:{partial.Code}");
+            Assert.True(play.IsVirtual);
+            Assert.Equal(200 + cashed, play.Returned);
         }
 
         [Fact]

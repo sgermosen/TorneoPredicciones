@@ -1147,6 +1147,9 @@ namespace CompeTournament.Backend.Data.Migrations.Sqlite
                     b.Property<bool>("IsLive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsVirtual")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Legs")
                         .HasColumnType("INTEGER");
 
