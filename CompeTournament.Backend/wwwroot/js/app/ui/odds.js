@@ -1,4 +1,5 @@
 import { html, classes, useEffect, useRef, useState } from '../core/dom.js';
+import { isClosed } from '../core/events.js';
 import { useOdds } from '../core/format.js';
 import { useStore } from '../core/store.js';
 import { isPicked, slip$, toggle } from '../core/slip.js';
@@ -29,7 +30,7 @@ export function OddsButton({ event, market, selection, label, layout = 'stack', 
     const movement = useMovement(selection.odds);
     const selected = picked ?? inSlip;
     const settled = selection.result && selection.result !== 'Open';
-    const open = !settled && !event.suspended && market.status === 'Open' && selection.active && selection.odds > 1;
+    const open = !settled && !event.suspended && !isClosed(event) && market.status === 'Open' && selection.active && selection.odds > 1;
     const text = label ?? selection.name;
 
     return html`

@@ -1,6 +1,6 @@
 import { html, classes } from '../core/dom.js';
 import { day, formatLine, moment, time } from '../core/format.js';
-import { useLiveEvent } from '../core/events.js';
+import { isClosed, useLiveEvent } from '../core/events.js';
 import { Link } from '../core/router.js';
 import { boardCode, runnerNumber, sides, sportIcon } from '../core/sports.js';
 import { useStore } from '../core/store.js';
@@ -26,6 +26,10 @@ export function EventStatus({ event, onlyTime }) {
 
     if (event.status === 'Cancelled') {
         return html`<span class="tag is-loss">Cancelado</span>`;
+    }
+
+    if (isClosed(event)) {
+        return html`<span class="tag is-draw">Por empezar</span>`;
     }
 
     return html`<time datetime=${event.startsAt}>${onlyTime ? time(event.startsAt) : moment(event.startsAt)}</time>`;

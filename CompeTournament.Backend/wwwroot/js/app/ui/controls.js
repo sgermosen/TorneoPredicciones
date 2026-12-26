@@ -102,7 +102,7 @@ export function Countdown({ to, prefix, onEnd }) {
         }
     }, [left <= 0]);
 
-    return html`<time class=${classes('countdown', left < 300000 && 'is-near')} datetime=${to}>${prefix}${left <= 0 ? 'Cerrado' : until(to, now)}</time>`;
+    return html`<time class=${classes('countdown', left < 300000 && 'is-near')} datetime=${to}>${left <= 0 ? 'Cerrado' : html`${prefix}${until(to, now)}`}</time>`;
 }
 
 export function More({ request }) {

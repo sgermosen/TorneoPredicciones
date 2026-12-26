@@ -1,7 +1,7 @@
 import { useEffect, useState } from './dom.js';
 import { sportsbook } from './hub.js';
 
-const latest = new Map();
+const oneDay = 86400000;
 const listeners = new Map();
 
 export function listenToEvents() {
@@ -9,7 +9,6 @@ export function listenToEvents() {
 }
 
 export function publish(event) {
-    latest.set(event.id, event);
     listeners.get(event.id)?.forEach(listener => listener(event));
     listeners.get('*')?.forEach(listener => listener(event));
 }
@@ -26,8 +25,27 @@ export function onEvent(id, listener) {
     };
 }
 
+export function isClosed(event) {
+    return event.status === 'Scheduled' && new Date(event.startsAt).getTime() <= Date.now();
+}
+
+export function useStart(event) {
+    const [, refresh] = useState(0);
+
+    useEffect(() => {
+        const left = new Date(event.startsAt).getTime() - Date.now();
+        if (event.status !== 'Scheduled' || left <= 0 || left > oneDay) {
+            return undefined;
+        }
+
+        const timer = setTimeout(() => refresh(count => count + 1), left);
+        return () => clearTimeout(timer);
+    }, [event.startsAt, event.status]);
+}
+
 export function useLiveEvent(event) {
     const [current, setCurrent] = useState(event);
+    useStart(current);
 
     useEffect(() => {
         setCurrent(event);

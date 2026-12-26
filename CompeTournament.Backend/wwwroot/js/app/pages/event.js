@@ -1,6 +1,6 @@
 import { html, classes, useEffect, useMemo, useState } from '../core/dom.js';
 import { api, useApi } from '../core/api.js';
-import { publish, useLiveDetail } from '../core/events.js';
+import { isClosed, publish, useLiveDetail, useStart } from '../core/events.js';
 import { count, formatLine, share, useOdds } from '../core/format.js';
 import { useTitle } from '../core/router.js';
 import { slip$, toggle } from '../core/slip.js';
@@ -31,8 +31,13 @@ export default function EventPage({ id }) {
 
     return html`
         <${Loader} request=${request} lines=${4} height=${150}>
-            ${event => event.format === 'Field' ? html`<${RacePage} event=${event} />` : html`<${MatchPage} event=${event} />`}
+            ${event => html`<${EventView} event=${event} />`}
         </${Loader}>`;
+}
+
+function EventView({ event }) {
+    useStart(event);
+    return event.format === 'Field' ? html`<${RacePage} event=${event} />` : html`<${MatchPage} event=${event} />`;
 }
 
 function Suspended({ event }) {
@@ -45,7 +50,7 @@ function MatchPage({ event }) {
     const options = groups
         .map(item => ({ ...item, count: event.markets.filter(item.test).length }))
         .filter(item => item.count > 0);
-    const canBuild = event.status === 'Scheduled' && !event.suspended && event.markets.length > 2;
+    const canBuild = event.status === 'Scheduled' && !isClosed(event) && !event.suspended && event.markets.length > 2;
     const markets = event.markets.filter(groups.find(item => item.value === group)?.test ?? (() => true));
 
     return html`
