@@ -1,5 +1,5 @@
 import { html, classes } from '../core/dom.js';
-import { clothColor, initials, inkOn } from '../core/sports.js';
+import { clothColors, initials, inkOn } from '../core/sports.js';
 
 export function TeamBadge({ team, size = 28 }) {
     const color = /^#[0-9a-f]{6}$/i.test(team?.color ?? '') ? team.color : '#3B4A61';
@@ -14,8 +14,8 @@ export function Cloth({ number, label, plain }) {
         return html`<span class="cloth is-plain">${label ?? number}</span>`;
     }
 
-    const color = clothColor(number);
-    return html`<span class="cloth" style=${{ '--team': color, '--team-ink': inkOn(color) }}>${label ?? number}</span>`;
+    const [color, ink] = clothColors(number);
+    return html`<span class="cloth" style=${{ '--team': color, '--team-ink': ink }}>${label ?? number}</span>`;
 }
 
 export function Avatar({ name, size = 36, level, progress }) {

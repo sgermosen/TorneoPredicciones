@@ -1,5 +1,5 @@
 import { html, classes } from '../core/dom.js';
-import { count, day, formatLine, moment, time } from '../core/format.js';
+import { day, formatLine, moment, time } from '../core/format.js';
 import { useLiveEvent } from '../core/events.js';
 import { Link } from '../core/router.js';
 import { boardCode, runnerNumber, sides, sportIcon } from '../core/sports.js';
@@ -51,6 +51,7 @@ function MatchCard({ event, showCompetition, onlyTime }) {
     const rows = sides(event);
     const showScore = event.status === 'Live' || event.status === 'Finished';
     const board = columns(event);
+    const more = event.marketsCount - board.length;
     const path = `/app/eventos/${event.id}`;
 
     return html`
@@ -60,12 +61,12 @@ function MatchCard({ event, showCompetition, onlyTime }) {
                 <span class="match-competition">${showCompetition ? event.competition : event.round}</span>
                 ${event.isVirtual && html`<span class="tag is-info">Simulado</span>`}
                 <${EventStatus} event=${event} onlyTime=${onlyTime} />
-                <${Link} to=${path} class="match-more" aria-label=${`Ver ${count(event.marketsCount, 'opción', 'opciones')} de ${event.name}`}>${event.marketsCount > board.length && `+${event.marketsCount - board.length}`}<${Icon} name="chevron-right" size=${16} /></${Link}>
+                <${Link} to=${path} class="match-more">${more > 0 && `+${more}`}<span class="sr-only"> ${more > 0 ? 'opciones más en' : 'Ver'} ${event.name}</span><${Icon} name="chevron-right" size=${16} /></${Link}>
             </header>
             <div class=${classes('match-grid', `has-${board.length}`)}>
                 <span class="match-corner"></span>
                 ${board.map(column => html`<span key=${column.title} class="match-title">${column.title}</span>`)}
-                <${Link} to=${path} class="match-teams" tabindex="-1" aria-label=${event.name}>
+                <${Link} to=${path} class="match-teams" tabindex="-1">
                     ${rows.map(row => html`
                         <span class="match-team" key=${row.side}>
                             <${TeamBadge} team=${row.team} size=${26} />
@@ -168,7 +169,7 @@ export function LiveTile({ event: initial }) {
                 <span class="match-competition">${event.competition}</span>
                 <${EventStatus} event=${event} />
             </header>
-            <${Link} to=${`/app/eventos/${event.id}`} class="live-rows" aria-label=${event.name}>
+            <${Link} to=${`/app/eventos/${event.id}`} class="live-rows">
                 ${rows.map(row => html`
                     <span class="live-row" key=${row.side}>
                         <${TeamBadge} team=${row.team} size=${24} />
@@ -251,11 +252,11 @@ function listClass(events) {
     return classes('event-list', events.every(event => event.format === 'Field') && 'is-grid');
 }
 
-export function EventList({ events, view = 'cards', showCompetition = true, groupByDay = true }) {
+export function EventList({ events, view = 'cards', showCompetition = true, groupByDay = true, heading = 'h2' }) {
     const matches = events.filter(event => event.format !== 'Field');
     if (view === 'board' && matches.length > 0) {
         const others = events.filter(event => event.format === 'Field');
-        return html`<${QuickEntry} events=${matches} /><${Board} events=${matches} />${others.length > 0 && html`<${EventList} events=${others} />`}`;
+        return html`<${QuickEntry} events=${matches} /><${Board} events=${matches} />${others.length > 0 && html`<${EventList} events=${others} heading=${heading} />`}`;
     }
 
     if (!groupByDay) {
@@ -275,7 +276,7 @@ export function EventList({ events, view = 'cards', showCompetition = true, grou
 
     return groups.map(group => html`
         <section key=${group.name} class="day">
-            <h3 class="day-title">${group.name}</h3>
+            <${heading} class="day-title">${group.name}</${heading}>
             <div class=${listClass(group.events)}>
                 ${group.events.map(event => html`<${EventCard} key=${event.id} event=${event} showCompetition=${showCompetition} onlyTime />`)}
             </div>

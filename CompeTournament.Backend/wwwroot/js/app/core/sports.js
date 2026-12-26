@@ -47,14 +47,19 @@ export function initials(competitor) {
     return (words.length > 1 ? words.slice(0, 3).map(word => word[0]).join('') : competitor.name.slice(0, 3)).toUpperCase();
 }
 
-const cloths = {
-    1: '#D7263D', 2: '#F5F5F5', 3: '#1F5FBF', 4: '#F6C945', 5: '#2C8C4A', 6: '#1B1B1B', 7: '#F0792B', 8: '#F29CB7',
-    9: '#4EC3C7', 10: '#6A3D9A', 11: '#9AA3AE', 12: '#9ACD32', 13: '#7B4B2A', 14: '#7A1F2B', 15: '#C9B48A', 16: '#5FA8D3'
-};
+const light = '#FFFFFF';
+const dark = '#111111';
+const yellow = '#FFD100';
+const cloths = [
+    ['#C8102E', light], ['#FFFFFF', dark], ['#0B3D91', light], [yellow, dark], ['#00693E', light],
+    [dark, yellow], ['#F57C00', dark], ['#F7A1C4', dark], ['#7EC8E3', dark], ['#5B2A86', light],
+    ['#8D9299', dark], ['#B5E61D', dark], ['#6B3F1D', light], ['#6D0F2B', light], ['#EFE2B8', dark],
+    ['#19B5A5', dark], ['#1B2440', light], ['#1F3D2B', yellow], ['#C9A7E8', dark], ['#A3126B', light]
+];
 
-export const clothColor = number => cloths[number] ?? '#51617A';
+export const clothColors = number => cloths[(Math.max(1, number) - 1) % cloths.length];
 
 export function inkOn(color) {
     const [r, g, b] = [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16) / 255);
-    return 0.2126 * r ** 2.2 + 0.7152 * g ** 2.2 + 0.0722 * b ** 2.2 > 0.36 ? '#0F1621' : '#FFFFFF';
+    return 0.2126 * r ** 2.2 + 0.7152 * g ** 2.2 + 0.0722 * b ** 2.2 > 0.179 ? '#000000' : '#FFFFFF';
 }

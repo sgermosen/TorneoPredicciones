@@ -41,7 +41,7 @@ export default function Home() {
                 <section class="section">
                     <header class="section-header"><h2>Lo que viene</h2></header>
                     ${data.upcoming.length > 0
-                        ? html`<${EventList} events=${data.upcoming} />`
+                        ? html`<${EventList} events=${data.upcoming} heading="h3" />`
                         : html`<${Empty} icon="calendar-event" title=${`No hay eventos cargados, ${name}`}>Cuando haya partidos o carreras los verás aquí.</${Empty}>`}
                 </section>`}
         </${Loader}>`;

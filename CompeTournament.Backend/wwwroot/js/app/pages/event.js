@@ -59,6 +59,7 @@ function MatchPage({ event }) {
                 canBuild && { value: 'builder', label: 'Crear jugada', icon: 'sparkles' },
                 { value: 'insights', label: 'Estadísticas', icon: 'chart-bar' }
             ].filter(Boolean)} />
+        <h2 class="sr-only">${{ insights: 'Estadísticas', builder: 'Crear jugada' }[mode] ?? 'Jugadas'}</h2>
         ${mode === 'insights' && html`<${MatchInsights} event=${event} />`}
         ${mode === 'builder' && canBuild && html`<${Builder} event=${event} onDone=${() => setMode('normal')} />`}
         ${(mode === 'normal' || (mode === 'builder' && !canBuild)) && html`

@@ -106,7 +106,7 @@ function Header({ session }) {
                     <${Icon} name="bell" />
                     ${session.unread > 0 && html`<span class="dot">${session.unread > 9 ? '9+' : session.unread}</span>`}
                 </${Link}>
-                <${Link} to="/app/perfil" class="profile-link" aria-label="Mi perfil"><${Avatar} name=${session.user.fullName} size=${34} /></${Link}>
+                <${Link} to="/app/perfil" class="profile-link"><${Avatar} name=${session.user.fullName} size=${34} /><span class="sr-only">Mi perfil</span></${Link}>
             </nav>
         </header>`;
 }

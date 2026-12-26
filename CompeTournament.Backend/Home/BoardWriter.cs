@@ -13,7 +13,7 @@ namespace CompeTournament.Backend.Home
     {
         private const int FirstCode = 101;
         private const string DefaultColor = "#3B4A61";
-        private const string DarkInk = "#0F1621";
+        private const string DarkInk = "#000000";
         private const string LightInk = "#FFFFFF";
 
         private static readonly CultureInfo Spanish = new CultureInfo("es-DO");
@@ -131,7 +131,7 @@ namespace CompeTournament.Backend.Home
             var channels = Enumerable.Range(0, 3)
                 .Select(i => Math.Pow(int.Parse(color.AsSpan(1 + i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255d, 2.2))
                 .ToArray();
-            return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] > 0.36 ? DarkInk : LightInk;
+            return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] > 0.179 ? DarkInk : LightInk;
         }
     }
 }

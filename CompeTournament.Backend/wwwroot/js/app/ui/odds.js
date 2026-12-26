@@ -31,30 +31,28 @@ export function OddsButton({ event, market, selection, label, layout = 'stack', 
     const settled = selection.result && selection.result !== 'Open';
     const open = !settled && !event.suspended && market.status === 'Open' && selection.active && selection.odds > 1;
     const text = label ?? selection.name;
-    const name = selection.name;
-    const price = format(selection.odds);
-
-    const direction = movement > 0 ? 'subió' : 'bajó';
-    const spoken = open
-        ? `${market.name}: ${name}, cuota ${price}${movement ? `, ${direction}` : ''}`
-        : `${market.name}: ${name}, ${settled ? results[selection.result] : 'suspendida'}`;
 
     return html`
         <button type="button"
                 class=${classes('odds', `odds-${layout}`, selected && 'is-selected', open && movement > 0 && 'is-up', open && movement < 0 && 'is-down', settled && `is-${selection.result.toLowerCase()}`)}
                 aria-pressed=${selected ? 'true' : 'false'}
-                aria-label=${spoken}
                 disabled=${!open && !selected}
                 onClick=${() => (onPick ? onPick(selection, market) : toggle(event, market, selection))}>
+            <span class="sr-only">${describe(market, selection, text)}</span>
             ${text && html`<span class="odds-name">${text}</span>`}
             <span class="odds-price">
                 ${open
-                    ? html`${movement !== 0 && html`<${Icon} name=${movement > 0 ? 'arrow-up' : 'arrow-down'} size=${13} />`}${price}`
+                    ? html`${movement !== 0 && html`<${Icon} name=${movement > 0 ? 'arrow-up' : 'arrow-down'} size=${13} />`}${format(selection.odds)}${movement !== 0 && html`<span class="sr-only"> ${movement > 0 ? 'subió' : 'bajó'}</span>`}`
                     : settled
-                        ? html`<${Icon} name=${selection.result === 'Won' ? 'check' : 'minus'} size=${16} />`
-                        : html`<${Icon} name="lock" size=${15} />`}
+                        ? html`<${Icon} name=${selection.result === 'Won' ? 'check' : 'minus'} size=${16} /><span class="sr-only">${results[selection.result]}</span>`
+                        : html`<${Icon} name="lock" size=${15} /><span class="sr-only">suspendida</span>`}
             </span>
         </button>`;
+}
+
+function describe(market, selection, text) {
+    const complete = text === selection.name || selection.code === 'OVER' || selection.code === 'UNDER';
+    return complete ? `${market.name}: ` : `${market.name}: ${selection.name.replace(text, '').trim()} `;
 }
 
 const results = {
