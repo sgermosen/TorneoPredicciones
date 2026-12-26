@@ -1,3 +1,4 @@
+using CompeTournament.Backend.Audit;
 using CompeTournament.Backend.Betting;
 using CompeTournament.Backend.Betting.Catalog;
 using CompeTournament.Backend.Data;
@@ -164,6 +165,7 @@ namespace CompeTournament.Backend
             builder.Services.AddHttpClient();
             builder.Services.AddSingleton<IPushSender, FcmPushSender>();
             builder.Services.AddSignalR();
+            builder.Services.AddScoped<IAuditTrail, AuditTrail>();
             builder.Services.AddPlays();
             builder.Services.AddJobs(builder.Configuration);
             builder.Services.AddBetting(builder.Configuration);

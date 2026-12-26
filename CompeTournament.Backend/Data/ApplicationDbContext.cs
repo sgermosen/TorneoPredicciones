@@ -68,6 +68,7 @@
         public DbSet<Play> Plays { get; set; }
         public DbSet<JobState> JobStates { get; set; }
         public DbSet<NotificationSetting> NotificationSettings { get; set; }
+        public DbSet<AuditEvent> AuditEvents { get; set; }
         public DbSet<Team> Teams { get; set; }
         public DbSet<Match> Matches { get; set; }
         public DbSet<Wallet> Wallets { get; set; }
