@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using CompeTournament.Shared.Notifications;
@@ -97,6 +99,29 @@ namespace CompeTournament.Tests
             var policy = string.Join(" ", response.Headers.GetValues("Content-Security-Policy"));
             Assert.Contains("script-src 'self'", policy);
             Assert.DoesNotContain("unsafe", policy);
+        }
+
+        [Fact]
+        public async Task The_app_can_be_installed_and_keeps_an_offline_page()
+        {
+            var visitor = Browser();
+            var response = await visitor.GetAsync("/app.webmanifest");
+            Assert.Equal("application/manifest+json", response.Content.Headers.ContentType!.MediaType);
+
+            using var manifest = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            foreach (var icon in manifest.RootElement.GetProperty("icons").EnumerateArray())
+            {
+                var image = await visitor.GetAsync(icon.GetProperty("src").GetString());
+                Assert.Equal("image/png", image.Content.Headers.ContentType!.MediaType);
+            }
+
+            var worker = await visitor.GetStringAsync("/sw.js");
+            var files = Regex.Matches(worker, "'(/[^']+)'").Select(m => m.Groups[1].Value).ToList();
+            Assert.Contains("/sin-conexion.html", files);
+            foreach (var file in files)
+            {
+                Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(file)).StatusCode);
+            }
         }
 
         private HttpClient Browser() => _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

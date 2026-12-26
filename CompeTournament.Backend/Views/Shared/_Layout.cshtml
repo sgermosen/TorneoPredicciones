@@ -13,8 +13,13 @@
     <meta property="og:title" content="@(title ?? "Copa Amistosa")" />
     <meta property="og:description" content="@description" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_DO" />
+    <meta property="og:image" content="@($"{Context.Request.Scheme}://{Context.Request.Host}/img/compartir.png")" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>@(title == null ? "Copa Amistosa: apuestas entre amigos, sin dinero" : $"{title} · Copa Amistosa")</title>
     <link rel="icon" href="~/img/logo.svg" type="image/svg+xml" />
+    <link rel="manifest" href="~/app.webmanifest" />
+    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" />
     <link rel="preload" href="~/fonts/barlow-condensed-bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />

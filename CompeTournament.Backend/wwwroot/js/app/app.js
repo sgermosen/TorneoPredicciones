@@ -4,6 +4,7 @@ import { listenToEvents } from './core/events.js';
 import { loadFavorites, useFavoritesFirst } from './core/favorites.js';
 import { number } from './core/format.js';
 import { connection$, sportsbook } from './core/hub.js';
+import { install$, installApp } from './core/install.js';
 import { findRoute, Link, navigate, useLocation, usePage } from './core/router.js';
 import { session$, startSession } from './core/session.js';
 import { slip$, startSlip } from './core/slip.js';
@@ -179,10 +180,12 @@ function ConnectionNotice() {
 }
 
 function Legal() {
+    const canInstall = useStore(install$, state => state.prompt !== null);
+
     return html`
         <footer class="legal">
             <p>Copa Amistosa es un juego social de pronósticos: no se apuesta dinero real ni se ganan premios en dinero.</p>
             <p>Solo para mayores de 18 años. Jugar puede provocar adicción y afectar la salud. Línea de Salud Mental: <a href="tel:8092001400">809-200-1400</a>.</p>
-            <p><${Link} to="/app/control">Juego responsable</${Link}><${Link} to="/app/ayuda">Reglas y ayuda</${Link}><a href="/Home/Privacy">Privacidad</a></p>
+            <p><${Link} to="/app/control">Juego responsable</${Link}><${Link} to="/app/ayuda">Reglas y ayuda</${Link}><a href="/Home/Privacy">Privacidad</a>${canInstall && html`<button type="button" class="link" onClick=${installApp}>Instalar la app</button>`}</p>
         </footer>`;
 }
