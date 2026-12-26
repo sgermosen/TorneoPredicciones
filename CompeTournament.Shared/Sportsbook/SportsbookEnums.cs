@@ -45,6 +45,7 @@ namespace CompeTournament.Shared.Sportsbook
         RaceWinner,
         TopFinish,
         Matchup,
+        Builder,
         Special
     }
 

@@ -1,3 +1,5 @@
+using CompeTournament.Backend.Betting;
+using CompeTournament.Backend.Betting.Catalog;
 using CompeTournament.Backend.Data;
 using CompeTournament.Backend.Extensions;
 using CompeTournament.Backend.Helpers;
@@ -158,6 +160,7 @@ namespace CompeTournament.Backend
             builder.Services.AddHttpClient();
             builder.Services.AddSingleton<IPushSender, FcmPushSender>();
             builder.Services.AddSignalR();
+            builder.Services.AddBetting();
 
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddScoped<ITournamentTypeRepository, TournamentTypeRepository>();
@@ -271,6 +274,7 @@ namespace CompeTournament.Backend
             app.MapHealthChecks("/health");
             app.MapControllers();
             app.MapHub<TournamentHub>("/hubs/tournament");
+            app.MapHub<SportsbookHub>("/hubs/sportsbook");
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}");
@@ -313,6 +317,7 @@ namespace CompeTournament.Backend
             using var scope = app.Services.CreateScope();
             var migrator = scope.ServiceProvider.GetRequiredService<DatabaseMigrator>();
             await migrator.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<CatalogSeeder>().SeedAsync();
             var seeder = scope.ServiceProvider.GetRequiredService<SeedDb>();
             await seeder.SeedAsync();
         }

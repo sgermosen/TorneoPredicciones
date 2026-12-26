@@ -6,6 +6,8 @@ namespace CompeTournament.Backend.Betting.Settlement
 
     public static class MarketRules
     {
+        public const int MaxCorrectScore = 4;
+
         public static LegOutcome Evaluate(MarketType type, string code, decimal? line, int home, int away)
         {
             var margin = home - away;
@@ -41,7 +43,9 @@ namespace CompeTournament.Backend.Betting.Settlement
                     return FromBool(code == SelectionCodes.Odd == ((home + away) % 2 != 0));
 
                 case MarketType.CorrectScore:
-                    return FromBool(code == $"{home}-{away}");
+                    return FromBool(code == SelectionCodes.AnyOther
+                        ? home > MaxCorrectScore || away > MaxCorrectScore
+                        : code == $"{home}-{away}");
 
                 default:
                     throw new ArgumentException($"El mercado {type} no se liquida con un marcador.", nameof(type));

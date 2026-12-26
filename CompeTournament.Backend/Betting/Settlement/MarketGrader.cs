@@ -1,0 +1,114 @@
+namespace CompeTournament.Backend.Betting.Settlement
+{
+    using CompeTournament.Backend.Betting.Catalog;
+    using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Shared.Betting;
+    using CompeTournament.Shared.Sportsbook;
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+
+    public class MarketGrader
+    {
+        private static readonly MarketType[] NeedsFullGame =
+        {
+            MarketType.Total, MarketType.HomeTotal, MarketType.AwayTotal, MarketType.OddEven, MarketType.CorrectScore, MarketType.BothScore
+        };
+
+        public void Grade(SportEvent sportEvent, DateTime now)
+        {
+            var pending = sportEvent.Markets.Where(m => m.Type != MarketType.Special && m.Type != MarketType.Builder && m.Status != MarketStatus.Void);
+            foreach (var market in pending)
+            {
+                var outcome = sportEvent.Format == EventFormat.Field ? GradeRace(sportEvent, market) : GradeScore(sportEvent, market);
+                Apply(market, outcome, now);
+            }
+
+            var byId = sportEvent.Markets.SelectMany(m => m.Selections).Where(s => s.Id != 0).ToDictionary(s => s.Id);
+            foreach (var market in sportEvent.Markets.Where(m => m.Type == MarketType.Builder && m.Status != MarketStatus.Void))
+            {
+                Apply(market, s => Combine(BuilderCode.Parse(s.Code).Select(id => byId.TryGetValue(id, out var part) ? OutcomeOf(part) : LegOutcome.Void)), now);
+            }
+        }
+
+        public void GradeSpecial(Market market, IReadOnlyCollection<int> winners, DateTime now)
+        {
+            Apply(market, s => winners.Contains(s.Id) ? LegOutcome.DeadHeat(1, winners.Count) : LegOutcome.Lost, now);
+        }
+
+        public void Void(Market market, DateTime now)
+        {
+            Apply(market, _ => LegOutcome.Void, now);
+            market.Status = MarketStatus.Void;
+        }
+
+        public static LegOutcome OutcomeOf(Selection selection) => new LegOutcome(selection.Result, selection.ResultShare);
+
+        public static LegOutcome Combine(IEnumerable<LegOutcome> parts)
+        {
+            var outcomes = parts.ToList();
+            if (outcomes.Any(o => o.Status == LegStatus.Lost))
+            {
+                return LegOutcome.Lost;
+            }
+
+            if (outcomes.Any(o => o.Status == LegStatus.Open))
+            {
+                return LegOutcome.Open;
+            }
+
+            return outcomes.All(o => o.Status == LegStatus.Won) ? LegOutcome.Won : LegOutcome.Void;
+        }
+
+        private static void Apply(Market market, Func<Selection, LegOutcome> grade, DateTime now)
+        {
+            foreach (var selection in market.Selections)
+            {
+                var outcome = grade(selection);
+                selection.Result = outcome.Status;
+                selection.ResultShare = outcome.Share;
+            }
+
+            market.Status = MarketStatus.Settled;
+            market.SettledAt = now;
+        }
+
+        private static Func<Selection, LegOutcome> GradeScore(SportEvent sportEvent, Market market)
+        {
+            var (home, away) = market.Period switch
+            {
+                MarketPeriod.FirstHalf => (sportEvent.HalfHomeScore, sportEvent.HalfAwayScore),
+                MarketPeriod.FirstPeriod => (sportEvent.FirstHomeScore, sportEvent.FirstAwayScore),
+                _ => (sportEvent.HomeScore, sportEvent.AwayScore)
+            };
+
+            if (home == null || away == null || !IsOfficial(sportEvent, market))
+            {
+                return _ => LegOutcome.Void;
+            }
+
+            return s => MarketRules.Evaluate(market.Type, s.Code, s.Line, home.Value, away.Value);
+        }
+
+        private static bool IsOfficial(SportEvent sportEvent, Market market)
+        {
+            var profile = SportProfiles.Get(sportEvent.Competition.Sport.Code);
+            if (market.Period != MarketPeriod.FullTime || sportEvent.PeriodsPlayed == null || sportEvent.PeriodsPlayed >= profile.Periods)
+            {
+                return true;
+            }
+
+            return sportEvent.PeriodsPlayed >= profile.OfficialPeriods && !NeedsFullGame.Contains(market.Type);
+        }
+
+        private static Func<Selection, LegOutcome> GradeRace(SportEvent sportEvent, Market market)
+        {
+            var results = sportEvent.Entrants
+                .Select(e => new EntrantResult { EntrantId = e.Id, Status = e.Status, Position = e.Position })
+                .ToList();
+            var entrants = market.Selections.Where(s => s.EntrantId != null).Select(s => s.EntrantId.Value).ToList();
+
+            return s => RaceRules.Evaluate(market.Type, s.EntrantId ?? 0, market.Places, entrants, results);
+        }
+    }
+}

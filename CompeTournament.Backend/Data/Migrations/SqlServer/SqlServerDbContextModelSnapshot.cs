@@ -101,6 +101,106 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Competition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsVirtual")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SportId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("SportId");
+
+                    b.HasIndex("Provider", "ExternalId")
+                        .IsUnique()
+                        .HasFilter("[Provider] IS NOT NULL AND [ExternalId] IS NOT NULL");
+
+                    b.ToTable("Competitions");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Competitor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<int>("CompetitionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<double>("Rating")
+                        .HasColumnType("float");
+
+                    b.Property<string>("ShortName")
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompetitionId", "ExternalId")
+                        .IsUnique()
+                        .HasFilter("[ExternalId] IS NOT NULL");
+
+                    b.ToTable("Competitors");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.DeviceToken", b =>
                 {
                     b.Property<int>("Id")
@@ -189,6 +289,49 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.HasIndex("OpponentUserId");
 
                     b.ToTable("Duels");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.EventEntrant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompetitorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Deduction")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ScratchedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SportEventId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompetitorId");
+
+                    b.HasIndex("SportEventId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("EventEntrants");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Group", b =>
@@ -363,6 +506,60 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.ToTable("Leagues");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Market", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsMain")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("Line")
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<bool>("ManualOdds")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Places")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("SettledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SportEventId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SuspendReason")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SportEventId");
+
+                    b.ToTable("Markets");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Match", b =>
                 {
                     b.Property<int>("Id")
@@ -511,6 +708,30 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.HasIndex("CreatedBy");
 
                     b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.OddsChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Odds")
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<int>("SelectionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SelectionId", "ChangedAt");
+
+                    b.ToTable("OddsChanges");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Prediction", b =>
@@ -714,6 +935,231 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.HasKey("Id");
 
                     b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Selection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("EntrantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Line")
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<int>("MarketId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("Odds")
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<decimal>("OpeningOdds")
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("PreviousOdds")
+                        .HasColumnType("decimal(12,6)");
+
+                    b.Property<decimal>("Probability")
+                        .HasColumnType("decimal(9,8)");
+
+                    b.Property<int>("Result")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ResultShare")
+                        .HasColumnType("decimal(9,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntrantId");
+
+                    b.HasIndex("MarketId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("Selections");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Sport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Sports");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.SportEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AwayId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AwayScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AwayStarter")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Clock")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("CompetitionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int?>("FirstAwayScore")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FirstHomeScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("HalfAwayScore")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("HalfHomeScore")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("HomeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("HomeScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HomeStarter")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("PeriodsPlayed")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Progress")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Round")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime?>("SettledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Suspended")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Venue")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AwayId");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("HomeId");
+
+                    b.HasIndex("CompetitionId", "StartsAt");
+
+                    b.HasIndex("Provider", "ExternalId")
+                        .IsUnique()
+                        .HasFilter("[Provider] IS NOT NULL AND [ExternalId] IS NOT NULL");
+
+                    b.HasIndex("Status", "StartsAt");
+
+                    b.ToTable("SportEvents");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Status", b =>
@@ -1130,6 +1576,34 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("UserType");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Competition", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId");
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Sport", "Sport")
+                        .WithMany("Competitions")
+                        .HasForeignKey("SportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Sport");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Competitor", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Competition", "Competition")
+                        .WithMany("Competitors")
+                        .HasForeignKey("CompetitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Competition");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.DeviceToken", b =>
                 {
                     b.HasOne("CompeTournament.Backend.Data.ApplicationUser", "ApplicationUser")
@@ -1174,6 +1648,25 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("Match");
 
                     b.Navigation("Opponent");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.EventEntrant", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Competitor", "Competitor")
+                        .WithMany()
+                        .HasForeignKey("CompetitorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.SportEvent", "SportEvent")
+                        .WithMany("Entrants")
+                        .HasForeignKey("SportEventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Competitor");
+
+                    b.Navigation("SportEvent");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Group", b =>
@@ -1231,6 +1724,17 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("CreatedUser");
 
                     b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Market", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.SportEvent", "SportEvent")
+                        .WithMany("Markets")
+                        .HasForeignKey("SportEventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SportEvent");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Match", b =>
@@ -1312,6 +1816,17 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("CreatedUser");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.OddsChange", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Selection", "Selection")
+                        .WithMany("History")
+                        .HasForeignKey("SelectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Selection");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Prediction", b =>
                 {
                     b.HasOne("CompeTournament.Backend.Data.ApplicationUser", "CreatedUser")
@@ -1369,6 +1884,52 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("CreatedUser");
 
                     b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Selection", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.EventEntrant", "Entrant")
+                        .WithMany()
+                        .HasForeignKey("EntrantId");
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Market", "Market")
+                        .WithMany("Selections")
+                        .HasForeignKey("MarketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Entrant");
+
+                    b.Navigation("Market");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.SportEvent", b =>
+                {
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Competitor", "Away")
+                        .WithMany()
+                        .HasForeignKey("AwayId");
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Competition", "Competition")
+                        .WithMany("Events")
+                        .HasForeignKey("CompetitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId");
+
+                    b.HasOne("CompeTournament.Backend.Data.Entities.Competitor", "Home")
+                        .WithMany()
+                        .HasForeignKey("HomeId");
+
+                    b.Navigation("Away");
+
+                    b.Navigation("Competition");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Home");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Team", b =>
@@ -1484,6 +2045,13 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Competition", b =>
+                {
+                    b.Navigation("Competitors");
+
+                    b.Navigation("Events");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Group", b =>
                 {
                     b.Navigation("GroupUsers");
@@ -1498,9 +2066,31 @@ namespace CompeTournament.Backend.Data.Migrations.SqlServer
                     b.Navigation("Teams");
                 });
 
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Market", b =>
+                {
+                    b.Navigation("Selections");
+                });
+
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Match", b =>
                 {
                     b.Navigation("Predictions");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Selection", b =>
+                {
+                    b.Navigation("History");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.Sport", b =>
+                {
+                    b.Navigation("Competitions");
+                });
+
+            modelBuilder.Entity("CompeTournament.Backend.Data.Entities.SportEvent", b =>
+                {
+                    b.Navigation("Entrants");
+
+                    b.Navigation("Markets");
                 });
 
             modelBuilder.Entity("CompeTournament.Backend.Data.Entities.TournamentType", b =>

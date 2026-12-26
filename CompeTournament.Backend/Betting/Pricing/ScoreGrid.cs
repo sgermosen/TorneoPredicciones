@@ -42,6 +42,14 @@ namespace CompeTournament.Backend.Betting.Pricing
             return new ScoreGrid(cells, homeBase, awayBase);
         }
 
+        public static ScoreGrid BestOf(int sets, double homeWinsSet, int homeWon = 0, int awayWon = 0)
+        {
+            var target = sets / 2 + 1;
+            var cells = new double[target + 1, target + 1];
+            Play(cells, target, homeWinsSet, homeWon, awayWon, 1);
+            return new ScoreGrid(cells, 0, 0);
+        }
+
         public double Probability(Func<int, int, bool> condition)
         {
             return Sum((h, a) => condition(h, a) ? 1.0 : 0.0);
@@ -103,6 +111,18 @@ namespace CompeTournament.Backend.Betting.Pricing
             }
 
             return total;
+        }
+
+        private static void Play(double[,] cells, int target, double homeWinsSet, int home, int away, double probability)
+        {
+            if (home >= target || away >= target)
+            {
+                cells[Math.Min(home, target), Math.Min(away, target)] += probability;
+                return;
+            }
+
+            Play(cells, target, homeWinsSet, home + 1, away, probability * homeWinsSet);
+            Play(cells, target, homeWinsSet, home, away + 1, probability * (1 - homeWinsSet));
         }
 
         private static void CorrelateLowScores(double[,] cells, double[] home, double[] away, double rho)
