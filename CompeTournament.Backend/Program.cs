@@ -6,6 +6,7 @@ using CompeTournament.Backend.Groups;
 using CompeTournament.Backend.Helpers;
 using CompeTournament.Backend.Persistence.Contracts;
 using CompeTournament.Backend.Persistence.Implementations;
+using CompeTournament.Backend.Plays;
 using CompeTournament.Backend.Realtime;
 using CompeTournament.Backend.Wallets;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -163,6 +164,7 @@ namespace CompeTournament.Backend
             builder.Services.AddHttpClient();
             builder.Services.AddSingleton<IPushSender, FcmPushSender>();
             builder.Services.AddSignalR();
+            builder.Services.AddPlays();
             builder.Services.AddBetting(builder.Configuration);
 
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();

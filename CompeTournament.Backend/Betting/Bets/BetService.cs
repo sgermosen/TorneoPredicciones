@@ -7,9 +7,11 @@ namespace CompeTournament.Backend.Betting.Bets
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Backend.Helpers;
+    using CompeTournament.Backend.Plays;
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Betting;
     using CompeTournament.Shared.Bets;
+    using CompeTournament.Shared.Plays;
     using CompeTournament.Shared.Sportsbook;
     using CompeTournament.Shared.Wallets;
     using Microsoft.EntityFrameworkCore;
@@ -29,6 +31,7 @@ namespace CompeTournament.Backend.Betting.Bets
         private readonly LegGrader _grader;
         private readonly BuilderPricer _builder;
         private readonly IEnumerable<IBetListener> _listeners;
+        private readonly IPlayRecorder _plays;
         private readonly INotificationService _notifications;
         private readonly ISportsbookNotifier _notifier;
         private readonly BettingOptions _options;
@@ -43,6 +46,7 @@ namespace CompeTournament.Backend.Betting.Bets
             LegGrader grader,
             BuilderPricer builder,
             IEnumerable<IBetListener> listeners,
+            IPlayRecorder plays,
             INotificationService notifications,
             ISportsbookNotifier notifier,
             IOptions<BettingOptions> options,
@@ -56,6 +60,7 @@ namespace CompeTournament.Backend.Betting.Bets
             _grader = grader;
             _builder = builder;
             _listeners = listeners;
+            _plays = plays;
             _notifications = notifications;
             _notifier = notifier;
             _options = options.Value;
@@ -380,6 +385,7 @@ namespace CompeTournament.Backend.Betting.Bets
                 }
             }
 
+            await _plays.OpenAsync(ToPlay(draft));
             foreach (var listener in _listeners)
             {
                 await listener.PlacedAsync(bet);
@@ -523,7 +529,7 @@ namespace CompeTournament.Backend.Betting.Bets
                 Amount = amount,
                 Reason = reason,
                 Description = description,
-                Reference = $"bet:{bet.Code}",
+                Reference = Reference(bet),
                 Key = key
             });
         }
@@ -539,8 +545,49 @@ namespace CompeTournament.Backend.Betting.Bets
             }
         }
 
+        private static Play ToPlay(BetDraft draft)
+        {
+            var bet = draft.Bet;
+            var sports = draft.Legs.Select(l => l.Profile.Code).Distinct().ToList();
+            var events = draft.Legs.Select(l => l.SportEvent).DistinctBy(e => e.Id).ToList();
+            return new Play
+            {
+                ApplicationUserId = bet.ApplicationUserId,
+                Product = PlayProduct.Bet,
+                Reference = Reference(bet),
+                Title = events.Count == 1 ? $"{BetMapper.KindName(bet)}: {events[0].Name}" : BetMapper.KindName(bet),
+                Wallet = draft.Request.Wallet,
+                ScopeId = draft.Request.ScopeId,
+                GroupId = bet.GroupId,
+                SportEventId = events.Count == 1 ? events[0].Id : null,
+                SportCode = sports.Count == 1 ? sports[0] : null,
+                Staked = draft.IsFree ? 0 : bet.Stake,
+                Odds = bet.Odds,
+                Legs = bet.Legs.Count,
+                IsLive = bet.IsLive
+            };
+        }
+
+        private static string Reference(Bet bet) => $"bet:{bet.Code}";
+
+        private static PlayOutcome Outcome(Bet bet)
+        {
+            return bet.Status switch
+            {
+                BetStatus.Won => PlayOutcome.Won,
+                BetStatus.Void => PlayOutcome.Void,
+                BetStatus.CashedOut => PlayOutcome.CashedOut,
+                BetStatus.Cancelled => PlayOutcome.Cancelled,
+                BetStatus.Partial when bet.Payout > bet.Stake => PlayOutcome.Won,
+                BetStatus.Partial when bet.Payout == bet.Stake => PlayOutcome.Void,
+                _ => PlayOutcome.Lost
+            };
+        }
+
         private async Task NotifyClosedAsync(Bet bet)
         {
+            var isRefund = bet.Status == BetStatus.Cancelled && bet.VoucherKind != VoucherKind.FreeBet;
+            await _plays.CloseAsync(bet.ApplicationUserId, Reference(bet), Outcome(bet), isRefund ? bet.Stake : bet.Payout);
             foreach (var listener in _listeners)
             {
                 await listener.ClosedAsync(bet);

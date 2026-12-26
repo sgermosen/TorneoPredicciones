@@ -2,9 +2,11 @@ namespace CompeTournament.Backend.Helpers
 {
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
+    using CompeTournament.Backend.Plays;
     using CompeTournament.Backend.Realtime;
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Live;
+    using CompeTournament.Shared.Plays;
     using CompeTournament.Shared.Scoring;
     using CompeTournament.Shared.Tournaments;
     using CompeTournament.Shared.Wallets;
@@ -20,6 +22,7 @@ namespace CompeTournament.Backend.Helpers
         private readonly ApplicationDbContext _context;
         private readonly IGroupCreditsService _credits;
         private readonly ITransactionRunner _transactions;
+        private readonly IPlayRecorder _plays;
         private readonly INotificationService _notificationService;
         private readonly IHubContext<TournamentHub> _hub;
 
@@ -27,12 +30,14 @@ namespace CompeTournament.Backend.Helpers
             ApplicationDbContext context,
             IGroupCreditsService credits,
             ITransactionRunner transactions,
+            IPlayRecorder plays,
             INotificationService notificationService,
             IHubContext<TournamentHub> hub)
         {
             _context = context;
             _credits = credits;
             _transactions = transactions;
+            _plays = plays;
             _notificationService = notificationService;
             _hub = hub;
         }
@@ -138,6 +143,11 @@ namespace CompeTournament.Backend.Helpers
 
                 var points = prediction.IsBanker ? basePoints * 2 : basePoints;
                 earned[prediction.CreatedBy] = points;
+                await _plays.CloseAsync(
+                    prediction.CreatedBy,
+                    $"prediction:{match.Id}",
+                    points > 0 ? PlayOutcome.Won : PlayOutcome.Lost,
+                    group != null && group.CreditsEnabled ? points : 0);
 
                 if (points != 0)
                 {

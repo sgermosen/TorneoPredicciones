@@ -6,9 +6,11 @@ namespace CompeTournament.Backend.Betting.Bets
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Backend.Groups;
+    using CompeTournament.Backend.Plays;
     using CompeTournament.Backend.Wallets;
     using CompeTournament.Shared.Betting;
     using CompeTournament.Shared.Bets;
+    using CompeTournament.Shared.Plays;
     using CompeTournament.Shared.Sportsbook;
     using CompeTournament.Shared.Wallets;
     using Microsoft.EntityFrameworkCore;
@@ -28,6 +30,7 @@ namespace CompeTournament.Backend.Betting.Bets
         private readonly IGroupAccessService _groups;
         private readonly BuilderPricer _builder;
         private readonly IEnumerable<IBetGuard> _guards;
+        private readonly IPlayGate _gate;
         private readonly BettingOptions _options;
         private readonly TimeProvider _clock;
 
@@ -37,6 +40,7 @@ namespace CompeTournament.Backend.Betting.Bets
             IGroupAccessService groups,
             BuilderPricer builder,
             IEnumerable<IBetGuard> guards,
+            IPlayGate gate,
             IOptions<BettingOptions> options,
             TimeProvider clock)
         {
@@ -45,6 +49,7 @@ namespace CompeTournament.Backend.Betting.Bets
             _groups = groups;
             _builder = builder;
             _guards = guards;
+            _gate = gate;
             _options = options.Value;
             _clock = clock;
         }
@@ -77,6 +82,21 @@ namespace CompeTournament.Backend.Betting.Bets
             foreach (var guard in _guards)
             {
                 await guard.CheckAsync(draft);
+            }
+
+            var reason = await _gate.CheckAsync(new PlayRequest
+            {
+                UserId = userId,
+                Product = PlayProduct.Bet,
+                Wallet = request.Wallet,
+                ScopeId = request.ScopeId,
+                Stake = draft.IsFree ? 0 : draft.Bet.Stake,
+                EventIds = draft.Legs.Select(l => l.SportEvent.Id).Distinct().ToList(),
+                Sports = draft.Legs.Select(l => l.Profile.Code).Distinct().ToList()
+            });
+            if (reason != null)
+            {
+                draft.Reject(ProblemCodes.Limit, reason);
             }
 
             return draft;

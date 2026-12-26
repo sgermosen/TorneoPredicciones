@@ -3,8 +3,11 @@ namespace CompeTournament.Backend.Helpers
     using CompeTournament.Backend.Data;
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Backend.Groups;
+    using CompeTournament.Backend.Plays;
     using CompeTournament.Backend.Wallets;
+    using CompeTournament.Shared.Plays;
     using CompeTournament.Shared.Tournaments;
+    using CompeTournament.Shared.Wallets;
     using Microsoft.EntityFrameworkCore;
     using System;
     using System.Linq;
@@ -16,6 +19,8 @@ namespace CompeTournament.Backend.Helpers
         private readonly IGroupAccessService _groupAccess;
         private readonly IGroupCreditsService _credits;
         private readonly ITransactionRunner _transactions;
+        private readonly IPlayGate _gate;
+        private readonly IPlayRecorder _plays;
         private readonly TimeProvider _clock;
 
         public PredictionService(
@@ -23,12 +28,16 @@ namespace CompeTournament.Backend.Helpers
             IGroupAccessService groupAccess,
             IGroupCreditsService credits,
             ITransactionRunner transactions,
+            IPlayGate gate,
+            IPlayRecorder plays,
             TimeProvider clock)
         {
             _context = context;
             _groupAccess = groupAccess;
             _credits = credits;
             _transactions = transactions;
+            _gate = gate;
+            _plays = plays;
             _clock = clock;
         }
 
@@ -39,6 +48,8 @@ namespace CompeTournament.Backend.Helpers
         {
             var match = await _context.Matches
                 .Include(m => m.Group)
+                .Include(m => m.Local)
+                .Include(m => m.Visitor)
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId);
             if (match == null)
             {
@@ -61,11 +72,25 @@ namespace CompeTournament.Backend.Helpers
 
             if (prediction == null)
             {
-                if (match.Group.CreditsEnabled && match.Group.PredictionCost > 0)
+                var cost = match.Group.CreditsEnabled ? match.Group.PredictionCost : 0;
+                var reason = await _gate.CheckAsync(new PlayRequest
+                {
+                    UserId = userId,
+                    Product = PlayProduct.Prediction,
+                    Wallet = WalletKind.Group,
+                    ScopeId = match.GroupId,
+                    Stake = cost
+                });
+                if (reason != null)
+                {
+                    return ServiceResult<PredictionDto>.Fail(ServiceError.Forbidden, reason);
+                }
+
+                if (cost > 0)
                 {
                     var payment = await _credits.PostAsync(match.GroupId, userId, new WalletMovement
                     {
-                        Amount = -match.Group.PredictionCost,
+                        Amount = -cost,
                         Reason = WalletReasons.Spent,
                         Reference = $"match:{match.Id}",
                         Key = $"prediction:{match.Id}:{userId}"
@@ -78,6 +103,7 @@ namespace CompeTournament.Backend.Helpers
 
                 prediction = new Prediction { MatchId = request.MatchId };
                 _context.Predictions.Add(prediction);
+                await _plays.OpenAsync(ToPlay(userId, match, cost));
             }
 
             prediction.LocalPoints = request.LocalPoints;
@@ -92,6 +118,21 @@ namespace CompeTournament.Backend.Helpers
             await _context.SaveChangesAsync();
 
             return ServiceResult<PredictionDto>.Ok(prediction.ToDto());
+        }
+
+        private static Play ToPlay(string userId, Match match, int cost)
+        {
+            return new Play
+            {
+                ApplicationUserId = userId,
+                Product = PlayProduct.Prediction,
+                Reference = $"prediction:{match.Id}",
+                Title = $"Predicción: {match.Local?.Name} - {match.Visitor?.Name}",
+                Wallet = WalletKind.Group,
+                ScopeId = match.GroupId,
+                GroupId = match.GroupId,
+                Staked = cost
+            };
         }
 
         private async Task ClearOtherBankersAsync(string userId, Match match)
