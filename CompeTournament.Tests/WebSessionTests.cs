@@ -124,6 +124,27 @@ namespace CompeTournament.Tests
             }
         }
 
+        [Theory]
+        [InlineData("/app", "home.js", "bet.js")]
+        [InlineData("/app/jugadas/7KQ4-MX2D", "bet.js", "home.js")]
+        public async Task The_app_page_announces_the_modules_it_needs(string path, string expected, string other)
+        {
+            var browser = await SignInAsync();
+
+            var page = await browser.GetStringAsync(path);
+            var modules = Regex.Matches(page, "rel=\"modulepreload\" href=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
+
+            Assert.Contains("/js/app/main.js", modules);
+            Assert.Contains("/lib/preact/preact.js", modules);
+            Assert.Contains($"/js/app/pages/{expected}", modules);
+            Assert.DoesNotContain($"/js/app/pages/{other}", modules);
+            Assert.Equal(modules.Distinct().Count(), modules.Count);
+            foreach (var module in modules)
+            {
+                Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(module)).StatusCode);
+            }
+        }
+
         private HttpClient Browser() => _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
         private Task<HttpClient> SignInAsync() => _factory.BrowserAsync(TestApi.Player1);

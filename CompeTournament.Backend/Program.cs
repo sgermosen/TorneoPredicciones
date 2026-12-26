@@ -172,6 +172,7 @@ namespace CompeTournament.Backend
             builder.Services.AddScoped<IHomeService, HomeService>();
             builder.Services.AddScoped<ILandingService, LandingService>();
             builder.Services.AddScoped<ITicketService, TicketService>();
+            builder.Services.AddSingleton<ScriptModules>();
 
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddScoped<ITournamentTypeRepository, TournamentTypeRepository>();

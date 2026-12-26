@@ -1,5 +1,6 @@
 @using Microsoft.AspNetCore.Antiforgery
 @inject IAntiforgery Antiforgery
+@inject CompeTournament.Backend.Helpers.ScriptModules Modules
 @{
     Layout = null;
 }
@@ -18,6 +19,10 @@
     <link rel="preload" href="~/fonts/barlow-condensed-semibold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    @foreach (var module in Modules.For(Context.Request.RouteValues["path"] as string))
+    {
+        <link rel="modulepreload" href="@module" />
+    }
 </head>
 <body>
     <div id="app">
