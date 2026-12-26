@@ -32,7 +32,20 @@ Tokens__Key=...
 Seed__DefaultPassword=...
 Mail__Password=...
 Cors__AllowedOrigins__0=https://tu-dominio
+AllowedHosts=tu-dominio
+Proxy__Enabled=true
 ```
+
+`Proxy__Enabled` indica que delante hay un proxy (Azure App Service, Nginx,
+Caddy) que agrega `X-Forwarded-For` y `X-Forwarded-Proto`. En producción viene
+encendido. Apágalo si el puerto de la aplicación queda expuesto directamente: de
+lo contrario cualquiera puede inventar su dirección y saltarse el límite de
+intentos de inicio de sesión. `docker-compose.yml` lo trae apagado por eso.
+
+Las llaves que protegen las sesiones del navegador se guardan en la base de
+datos, cifradas con una clave derivada de `Tokens__Key`. Una copia de la base no
+alcanza para fabricar una sesión, y cambiar `Tokens__Key` cierra todas las
+sesiones abiertas.
 
 ## Reporte de vulnerabilidades
 

@@ -26,6 +26,8 @@ namespace CompeTournament.Tests
             _keepDatabase = true;
         }
 
+        public ApiFactory Restarted() => new(_dbPath);
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");

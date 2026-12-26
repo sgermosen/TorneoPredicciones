@@ -4,6 +4,7 @@
     using CompeTournament.Backend.Data.Entities;
     using CompeTournament.Backend.Extensions;
     using CompeTournament.Backend.Helpers;
+    using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
     using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore;
     using System;
@@ -11,7 +12,7 @@
     using System.Threading;
     using System.Threading.Tasks;
 
-    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
     {
         private readonly ICurrentUserFactory _currentUser;
         public ApplicationDbContext(DbContextOptions options, ICurrentUserFactory currentUser = null) : base(options)
@@ -94,6 +95,7 @@
         public DbSet<RefreshToken> RefreshTokens { get; set; }
         public DbSet<MatchComment> MatchComments { get; set; }
         public DbSet<DeviceToken> DeviceTokens { get; set; }
+        public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
         #endregion
 
         public override int SaveChanges()
