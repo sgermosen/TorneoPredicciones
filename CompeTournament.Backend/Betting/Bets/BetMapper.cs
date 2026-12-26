@@ -68,11 +68,11 @@ namespace CompeTournament.Backend.Betting.Bets
                 PlacedAt = bet.PlacedAt,
                 SettledAt = bet.SettledAt,
                 CanCancelUntil = canCancelUntil,
-                Legs = bet.Legs.OrderBy(l => l.Order).Select(ToDto).ToList()
+                Legs = bet.Legs.OrderBy(l => l.Order).Select(l => ToDto(bet, l)).ToList()
             };
         }
 
-        private static BetLegDto ToDto(BetLeg leg)
+        private static BetLegDto ToDto(Bet bet, BetLeg leg)
         {
             var isOpen = leg.Status == LegStatus.Open;
             return new BetLegDto
@@ -89,7 +89,7 @@ namespace CompeTournament.Backend.Betting.Bets
                 WinChance = isOpen ? leg.Selection?.Probability : null,
                 IsBanker = leg.IsBanker,
                 Status = leg.Status,
-                Note = Note(leg),
+                Note = LegNotes.For(bet, leg),
                 StartsAt = leg.SportEvent.StartsAt,
                 EventStatus = leg.SportEvent.Status,
                 Clock = leg.SportEvent.Clock,
@@ -97,21 +97,6 @@ namespace CompeTournament.Backend.Betting.Bets
                 AwayScore = leg.SportEvent.AwayScore,
                 HomeFirst = SportProfiles.Get(leg.SportEvent.Competition.Sport.Code).HomeFirst
             };
-        }
-
-        private static string Note(BetLeg leg)
-        {
-            if (leg.EarlyPaid)
-            {
-                return "Pagada antes de tiempo por ventaja";
-            }
-
-            if (leg.Deduction > 0)
-            {
-                return $"Descuento de {leg.Deduction} % en la ganancia por retiros";
-            }
-
-            return leg.ListedStarters != null && leg.SportEvent.Status == EventStatus.Scheduled ? "Solo si lanzan los abridores anunciados" : null;
         }
     }
 }

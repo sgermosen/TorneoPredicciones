@@ -20,14 +20,14 @@ export const betStatus = {
     Cancelled: { label: 'Cancelada', tone: 'muted' }
 };
 
-const legIcons = {
-    Open: ['clock', 'muted'],
-    Won: ['circle-check', 'win'],
-    HalfWon: ['circle-check', 'win'],
-    Lost: ['circle-x', 'loss'],
-    HalfLost: ['circle-x', 'loss'],
-    Void: ['minus', 'draw'],
-    DeadHeat: ['circle-check', 'draw']
+const legStates = {
+    Open: ['clock', 'muted', 'Abierta'],
+    Won: ['circle-check', 'win', 'Acertada'],
+    HalfWon: ['circle-check', 'win', 'Acertada a medias'],
+    Lost: ['circle-x', 'loss', 'No acertada'],
+    HalfLost: ['circle-x', 'loss', 'Perdida a medias'],
+    Void: ['minus', 'draw', 'Devuelta'],
+    DeadHeat: ['circle-check', 'draw', 'Empate']
 };
 
 export function ticketLink(bet) {
@@ -64,7 +64,7 @@ export function BetCard({ bet, compact, onChange }) {
 
 export function BetLeg({ leg }) {
     const format = useOdds();
-    const [icon, tone] = legIcons[leg.status] ?? legIcons.Open;
+    const [icon, tone, state] = legStates[leg.status] ?? legStates.Open;
     const live = leg.eventStatus === 'Live';
     const played = live || leg.eventStatus === 'Finished';
 
@@ -72,7 +72,7 @@ export function BetLeg({ leg }) {
         <li class="bet-leg">
             <${Icon} name=${leg.status === 'Open' ? sportIcon(leg.sportCode) : icon} size=${20} class=${tone} />
             <div class="bet-leg-text">
-                <strong>${leg.selectionName}</strong>
+                <strong>${leg.selectionName}<span class="sr-only">. ${state}</span></strong>
                 <span>${leg.marketName}</span>
                 <${Link} to=${`/app/eventos/${leg.eventId}`}>${leg.eventName}</${Link}>
                 <small>

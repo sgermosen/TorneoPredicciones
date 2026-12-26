@@ -36,16 +36,19 @@ namespace CompeTournament.Backend.Betting.Bets
 
         private LegOutcome Outcome(Bet bet, BetLeg leg)
         {
-            var sportEvent = leg.SportEvent;
-            var outcome = _markets.OutcomeFor(sportEvent, leg.Selection.Market, leg.Selection, leg.Line);
+            var outcome = _markets.OutcomeFor(leg.SportEvent, leg.Selection.Market, leg.Selection, leg.Line);
             if (outcome.Status == LegStatus.Open)
             {
                 return outcome;
             }
 
-            var isLate = !leg.IsLive && sportEvent.StartedAt != null && bet.PlacedAt > sportEvent.StartedAt;
-            var changedStarter = leg.ListedStarters != null && leg.ListedStarters != $"{sportEvent.HomeStarter}|{sportEvent.AwayStarter}";
-            return isLate || changedStarter ? LegOutcome.Void : outcome;
+            return IsLate(bet, leg) || HasOtherStarters(leg) ? LegOutcome.Void : outcome;
         }
+
+        public static bool IsLate(Bet bet, BetLeg leg) =>
+            !leg.IsLive && leg.SportEvent.StartedAt != null && bet.PlacedAt > leg.SportEvent.StartedAt;
+
+        public static bool HasOtherStarters(BetLeg leg) =>
+            leg.ListedStarters != null && leg.ListedStarters != $"{leg.SportEvent.HomeStarter}|{leg.SportEvent.AwayStarter}";
     }
 }

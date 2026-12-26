@@ -133,12 +133,15 @@ namespace CompeTournament.Backend.Betting.Settlement
                 : UnfinishedGame.Evaluate(SportProfiles.Get(sportEvent.Competition.Sport.Code), market.Type, code, line, home, away);
         }
 
-        private static bool IsOfficial(SportEvent sportEvent, Market market)
+        public static bool IsOfficial(SportEvent sportEvent, Market market)
         {
             var profile = SportProfiles.Get(sportEvent.Competition.Sport.Code);
-            if (market.Period != MarketPeriod.FullTime)
+            switch (market.Period)
             {
-                return true;
+                case MarketPeriod.FirstHalf:
+                    return sportEvent.HalfHomeScore != null && sportEvent.HalfAwayScore != null;
+                case MarketPeriod.FirstPeriod:
+                    return sportEvent.FirstHomeScore != null && sportEvent.FirstAwayScore != null;
             }
 
             if (profile.Family == SportFamily.Sets)
