@@ -1,0 +1,62 @@
+@font-face { font-family: 'Barlow'; src: url('../fonts/barlow-regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Barlow'; src: url('../fonts/barlow-medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Barlow'; src: url('../fonts/barlow-semibold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Barlow'; src: url('../fonts/barlow-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url('../fonts/barlow-condensed-medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url('../fonts/barlow-condensed-semibold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url('../fonts/barlow-condensed-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+    color-scheme: light dark;
+
+    --base: light-dark(#F3F5F9, #0F1621);
+    --surface: light-dark(#FFFFFF, #18202E);
+    --raised: light-dark(#E9EDF4, #212B3C);
+    --line: light-dark(#D5DDE8, #2B3648);
+    --line-strong: light-dark(#8593A8, #5B6B84);
+
+    --text: light-dark(#0F1621, #EAF0F7);
+    --muted: light-dark(#51617A, #9AA8BD);
+
+    --accent: light-dark(#8A5200, #FFB020);
+    --accent-fill: #FFB020;
+    --accent-press: #E59A0C;
+    --accent-soft: light-dark(#FFF0D1, #33290F);
+    --on-accent: #0F1621;
+
+    --win: light-dark(#0B7341, #3DD68C);
+    --win-soft: light-dark(#DDF3E7, #12322A);
+    --loss: light-dark(#B8173A, #FF6B85);
+    --loss-soft: light-dark(#FBE3E8, #3A1D2B);
+    --draw: light-dark(#7A5200, #FFC94D);
+    --draw-soft: light-dark(#FBEFD2, #322A16);
+    --info: light-dark(#1C5BB5, #7AB8FF);
+    --info-soft: light-dark(#E0EBFA, #182C47);
+    --live: light-dark(#B8340F, #FF7A59);
+    --live-soft: light-dark(#FCE6DF, #3A231F);
+
+    --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-condensed: 'Barlow Condensed', 'Barlow', 'Arial Narrow', sans-serif;
+
+    --s1: 4px;
+    --s2: 8px;
+    --s3: 12px;
+    --s4: 16px;
+    --s5: 20px;
+    --s6: 24px;
+    --s8: 32px;
+    --s10: 48px;
+
+    --radius-s: 8px;
+    --radius: 12px;
+    --radius-l: 18px;
+    --pill: 999px;
+
+    --shadow: 0 1px 2px light-dark(rgb(15 22 33 / .06), rgb(0 0 0 / .3)), 0 12px 32px light-dark(rgb(15 22 33 / .08), rgb(0 0 0 / .35));
+    --quick: 140ms;
+    --calm: 260ms;
+    --ease: cubic-bezier(.2, .7, .3, 1);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

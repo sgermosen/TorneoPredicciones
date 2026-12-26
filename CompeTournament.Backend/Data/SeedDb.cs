@@ -237,7 +237,7 @@
                 _context.Notifications.Add(new Notification
                 {
                     ApplicationUserId = member.ApplicationUserId,
-                    Body = "Bienvenido a la peña demo. Predice los partidos, gana fichas y canjéalas por premios."
+                    Body = "Bienvenido a la peña demo. Predice los partidos, gana puntos y cámbialos por premios."
                 });
             }
             await _context.SaveChangesAsync();
