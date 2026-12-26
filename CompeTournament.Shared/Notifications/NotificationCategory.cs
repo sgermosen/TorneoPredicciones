@@ -12,6 +12,7 @@ namespace CompeTournament.Shared.Notifications
         Challenges,
         Contests,
         Rewards,
-        Promotions
+        Promotions,
+        Favorites
     }
 }

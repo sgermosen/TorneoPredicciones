@@ -15,6 +15,7 @@ namespace CompeTournament.Backend.Jobs
             services.AddHostedService<JobRunner>();
             services.AddJob<MatchesJob>("partidos", TimeSpan.FromSeconds(seconds));
             services.AddJob<SettlementJob>("liquidaciones", TimeSpan.FromSeconds(30));
+            services.AddJob<FavoritesJob>("favoritos", TimeSpan.FromMinutes(1));
             return services;
         }
 

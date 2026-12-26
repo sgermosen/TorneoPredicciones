@@ -10,6 +10,7 @@ namespace CompeTournament.Backend.Helpers
         {
             [NotificationCategory.Results] = "Resultados y puntos",
             [NotificationCategory.Bets] = "Mis jugadas",
+            [NotificationCategory.Favorites] = "Mis equipos favoritos",
             [NotificationCategory.Group] = "Mis grupos",
             [NotificationCategory.Challenges] = "Retos",
             [NotificationCategory.Contests] = "Torneos",

@@ -12,6 +12,7 @@ const categories = {
     System: { label: 'Cuenta', icon: 'shield-check' },
     Results: { label: 'Resultados', icon: 'flag' },
     Bets: { label: 'Jugadas', icon: 'ticket' },
+    Favorites: { label: 'Favoritos', icon: 'star' },
     Group: { label: 'Grupos', icon: 'users-group' },
     Challenges: { label: 'Retos', icon: 'swords' },
     Contests: { label: 'Torneos', icon: 'trophy' },
@@ -55,7 +56,7 @@ export default function Notifications() {
             options=${[{ value: 'all', label: 'Todos' }, ...Object.entries(categories).map(([value, item]) => ({ value, label: item.label, icon: item.icon }))]} />
         <${Loader} request=${notices} lines=${5} height=${64}>
             ${data => data.length === 0
-                ? html`<${Empty} icon="bell" title="No hay avisos">Te avisaremos de resultados, retos y torneos.</${Empty}>`
+                ? html`<${Empty} icon="bell" title="No hay avisos">Te avisaremos de tus jugadas, tus equipos favoritos y tus grupos.</${Empty}>`
                 : html`
                     <ul class="notices">
                         ${data.map(notice => html`
