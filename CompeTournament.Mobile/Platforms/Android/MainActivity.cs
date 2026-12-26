@@ -6,6 +6,7 @@ using Android.Gms.Tasks;
 using Android.OS;
 using AndroidX.Core.App;
 using CompeTournament.Mobile.Core.Services;
+using Firebase;
 using Firebase.Messaging;
 using Microsoft.Maui.Storage;
 
@@ -23,7 +24,7 @@ namespace CompeTournament.Mobile
             base.OnCreate(savedInstanceState);
             HandleAppLink(Intent);
             RequestNotificationPermission();
-            FirebaseMessaging.Instance.GetToken().AddOnCompleteListener(this);
+            RequestPushToken();
         }
 
         public void OnComplete(Android.Gms.Tasks.Task task)
@@ -31,6 +32,14 @@ namespace CompeTournament.Mobile
             if (task.IsSuccessful && task.Result != null)
             {
                 Preferences.Set("fcm_token", task.Result.ToString());
+            }
+        }
+
+        private void RequestPushToken()
+        {
+            if (FirebaseApp.GetApps(this).Count > 0)
+            {
+                FirebaseMessaging.Instance.GetToken().AddOnCompleteListener(this);
             }
         }
 
