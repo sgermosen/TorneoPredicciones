@@ -1,25 +1,23 @@
-﻿@model ErrorViewModel
+@model ErrorViewModel
 @{
     var notFound = ViewData["StatusCode"] as int? == 404;
-    ViewData["Title"] = notFound ? "Página no encontrada" : "Error";
+    ViewData["Title"] = notFound ? "Página no encontrada" : "Algo salió mal";
 }
 
-@if (notFound)
-{
-    <h1>Página no encontrada</h1>
-    <p>La página que buscas no existe o cambió de lugar.</p>
-}
-else
-{
-    <h1 class="text-danger">Ocurrió un error</h1>
-    <p>No pudimos completar tu solicitud. Intenta de nuevo en unos minutos.</p>
-    @if (Model.ShowRequestId)
+<div class="public-width reading">
+    @if (notFound)
     {
-        <p>
-            <strong>Referencia:</strong> <code>@Model.RequestId</code>
-        </p>
+        <h1>Esa página no existe</h1>
+        <p>Puede que el enlace esté incompleto o que haya cambiado de lugar.</p>
     }
-}
-<p>
-    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Volver al inicio</a>
-</p>
+    else
+    {
+        <h1>Algo salió mal</h1>
+        <p>No pudimos completar lo que pediste. Intenta de nuevo en unos minutos.</p>
+        @if (Model.ShowRequestId)
+        {
+            <p class="muted">Si vuelve a pasar, copia esta referencia: <code>@Model.RequestId</code></p>
+        }
+    }
+    <a class="button is-primary" href="/">Volver al inicio</a>
+</div>

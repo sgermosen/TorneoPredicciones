@@ -154,6 +154,7 @@ namespace CompeTournament.Backend
             builder.Services.AddScoped<IMailHelper, MailHelper>();
             builder.Services.AddScoped<ITokenService, TokenService>();
             builder.Services.AddScoped<ITransactionRunner, TransactionRunner>();
+            builder.Services.Configure<WalletOptions>(builder.Configuration.GetSection("Wallet"));
             builder.Services.AddScoped<IWalletService, WalletService>();
             builder.Services.AddScoped<IGroupCreditsService, GroupCreditsService>();
             builder.Services.AddScoped<IGroupAccessService, GroupAccessService>();
@@ -172,7 +173,9 @@ namespace CompeTournament.Backend
             builder.Services.AddPlays();
             builder.Services.AddJobs(builder.Configuration);
             builder.Services.AddBetting(builder.Configuration);
+            builder.Services.AddMemoryCache();
             builder.Services.AddScoped<IHomeService, HomeService>();
+            builder.Services.AddScoped<ILandingService, LandingService>();
 
             builder.Services.AddScoped<IGroupRepository, GroupRepository>();
             builder.Services.AddScoped<ITournamentTypeRepository, TournamentTypeRepository>();

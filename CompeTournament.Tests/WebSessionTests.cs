@@ -31,6 +31,17 @@ namespace CompeTournament.Tests
         }
 
         [Fact]
+        public async Task A_signed_in_player_goes_straight_to_the_app()
+        {
+            var browser = await SignInAsync();
+
+            var response = await browser.GetAsync("/");
+
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Equal("/app", response.Headers.Location!.ToString());
+        }
+
+        [Fact]
         public async Task Changes_from_the_browser_need_the_page_token()
         {
             var browser = await SignInAsync();

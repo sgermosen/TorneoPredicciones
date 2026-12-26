@@ -1,17 +1,135 @@
-﻿@{
-    ViewData["Title"] = "Inicio";
-}
+@model LandingViewModel
 
-<div class="text-center">
-    <h1 class="display-4">Copa Amistosa</h1>
-    <p class="lead">Predice los resultados, compite con tus amigos y sube en el ranking.</p>
-    @if (User.Identity.IsAuthenticated)
+<section class="hero public-width @(Model.Board.Count == 0 ? "is-alone" : null)">
+    <div class="hero-text">
+        <h1>Apuesta con tus amigos. Sin dinero.</h1>
+        <p class="hero-lead">Cuotas de verdad, boletos de verdad y fichas que no cuestan nada. Pelota, baloncesto, fútbol, caballos, Fórmula 1 y todo lo que se compita.</p>
+        <p class="hero-actions">
+            <a class="button is-primary" asp-controller="Accounts" asp-action="Register">Crear cuenta</a>
+            <a class="button is-ghost" asp-controller="Accounts" asp-action="Login">Ya tengo cuenta</a>
+        </p>
+        <p class="muted">Entras con @Model.WelcomeGrant.ToString("N0") fichas. No se depositan, no se compran y no se cobran.</p>
+    </div>
+
+    @if (Model.Board.Count > 0)
     {
-        <a class="btn btn-primary btn-lg" asp-controller="Groups" asp-action="Index">Ver torneos</a>
+        <div class="led">
+            <table>
+                <caption><span>La pizarra</span> <small>@Model.Today</small></caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="led-code">Código</th>
+                        <th scope="col">Equipo</th>
+                        <th scope="col">A ganar</th>
+                        <th scope="col">Hándicap</th>
+                        <th scope="col">Total</th>
+                    </tr>
+                </thead>
+                @foreach (var game in Model.Board)
+                {
+                    <tbody>
+                        <tr class="led-game">
+                            <th colspan="5" scope="rowgroup">
+                                <a href="/app/eventos/@game.Id" aria-label="Abrir @game.Name">
+                                    @if (game.Live)
+                                    {
+                                        <span class="live-tag"><span class="live-dot" aria-hidden="true"></span>@game.When</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@game.When</span>
+                                    }
+                                    <span class="led-competition">@game.Competition</span>
+                                </a>
+                            </th>
+                        </tr>
+                        @foreach (var line in game.Lines)
+                        {
+                            <tr>
+                                <td class="led-code">@line.Code</td>
+                                <th scope="row">
+                                    <span class="led-team">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                                            <rect width="24" height="24" rx="7" fill="@line.Color" />
+                                            <text x="12" y="16" text-anchor="middle" fill="@line.Ink">@line.Initials</text>
+                                        </svg>
+                                        <span>@line.Team</span>
+                                        @if (line.Score != null)
+                                        {
+                                            <strong>@line.Score</strong>
+                                        }
+                                    </span>
+                                </th>
+                                <td>@(line.Winner ?? "—")</td>
+                                <td>@if (line.Handicap != null)
+                                    {<small>@line.Handicap.Line</small> @line.Handicap.Odds}
+                                    else
+                                    {<text>—</text>}</td>
+                                <td>@if (line.Total != null)
+                                    {<small>@line.Total.Line</small> @line.Total.Odds}
+                                    else
+                                    {<text>—</text>}</td>
+                            </tr>
+                        }
+                    </tbody>
+                }
+            </table>
+            <a class="led-more" href="/app/deportes">Ver todas las cuotas</a>
+        </div>
     }
-    else
-    {
-        <a class="btn btn-primary btn-lg" asp-controller="Accounts" asp-action="Login">Iniciar sesión</a>
-        <a class="btn btn-outline-primary btn-lg" asp-controller="Accounts" asp-action="Register">Crear cuenta</a>
-    }
-</div>
+</section>
+
+<section class="public-band">
+    <div class="public-width split">
+        <div class="paper" role="img" aria-label="Boleto de ejemplo: combinada de tres jugadas a cuota más 1784. Con 100 fichas se cobran 1,884.">
+            <div class="paper-sheet" aria-hidden="true">
+                <p class="paper-title">Combinada de 3</p>
+                <ul>
+                    <li><span>Caimanes del Yuna −1½<small>Run line, Liga Tropical</small></span><b>+135</b></li>
+                    <li><span>Más 8½ carreras<small>Manatíes vs Salineros</small></span><b>−110</b></li>
+                    <li><span>Lucero de Ocoa<small>Gana la 4ta, La Ceiba</small></span><b>+320</b></li>
+                </ul>
+                <dl>
+                    <div><dt>Cuota</dt><dd>+1784</dd></div>
+                    <div><dt>Juegas</dt><dd>100</dd></div>
+                    <div><dt>Cobras</dt><dd>1,884</dd></div>
+                </dl>
+                <p class="paper-code">7KQ4-MX2D</p>
+            </div>
+        </div>
+        <div>
+            <h2>El boleto que ya sabes llenar</h2>
+            <p class="public-lead">Ves la cuota y lo que cobrarías antes de jugar. Después lo compartes con un código para que otra persona lo repita con un toque.</p>
+            <dl class="terms">
+                <div><dt>Directas y combinadas</dt><dd>Una sola jugada o varias en el mismo boleto.</dd></div>
+                <div><dt>Sistemas</dt><dd>De 2, de 3 o todas las combinaciones, con fijos.</dd></div>
+                <div><dt>Teaser</dt><dd>Mueves la línea a tu favor en fútbol americano y baloncesto.</dd></div>
+                <div><dt>Condicional y reversa</dt><dd>Lo que gana una jugada pasa a la siguiente.</dd></div>
+                <div><dt>Crear jugada</dt><dd>Varios resultados del mismo partido a una sola cuota.</dd></div>
+                <div><dt>En vivo</dt><dd>Cuotas que cambian con el marcador y cobro anticipado, completo o en parte.</dd></div>
+            </dl>
+        </div>
+    </div>
+</section>
+
+<section class="public-width split is-reverse">
+    <div>
+        <h2>Tu grupo pone las reglas</h2>
+        <p class="public-lead">Un grupo privado para los de siempre o uno público para medirte con cualquiera. Quien lo crea decide cómo se juega y todo cambio queda escrito en la bitácora.</p>
+        <ol class="steps">
+            <li><strong>Arma el grupo.</strong> Compartes el código o el QR y decides quién entra, quién administra y quién carga resultados.</li>
+            <li><strong>Jueguen con fichas.</strong> Cada grupo tiene las suyas, con mínimo, máximo y recarga semanal si la quieren.</li>
+            <li><strong>Gana puntos.</strong> Los puntos no se apuestan: se cambian por los premios que ponga el grupo.</li>
+        </ol>
+    </div>
+    <div class="sports">
+        <h2>Todo lo que se compita</h2>
+        <ul>
+            @foreach (var sport in Model.Sports)
+            {
+                <li>@sport</li>
+            }
+        </ul>
+        <p>¿Falta el tuyo? Tu grupo puede crear su propio duelo, concurso o votación, con sus cuotas.</p>
+    </div>
+</section>

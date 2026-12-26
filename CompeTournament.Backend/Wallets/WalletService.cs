@@ -6,7 +6,7 @@ namespace CompeTournament.Backend.Wallets
     using CompeTournament.Backend.Helpers;
     using CompeTournament.Shared.Wallets;
     using Microsoft.EntityFrameworkCore;
-    using Microsoft.Extensions.Configuration;
+    using Microsoft.Extensions.Options;
     using System;
     using System.Linq;
     using System.Threading.Tasks;
@@ -18,12 +18,12 @@ namespace CompeTournament.Backend.Wallets
         private readonly TimeProvider _clock;
         private readonly long _welcomeGrant;
 
-        public WalletService(ApplicationDbContext context, ICurrentUserFactory currentUser, TimeProvider clock, IConfiguration configuration)
+        public WalletService(ApplicationDbContext context, ICurrentUserFactory currentUser, TimeProvider clock, IOptions<WalletOptions> options)
         {
             _context = context;
             _currentUser = currentUser;
             _clock = clock;
-            _welcomeGrant = configuration.GetValue<long?>("Wallet:WelcomeGrant") ?? 10000;
+            _welcomeGrant = options.Value.WelcomeGrant;
         }
 
         public async Task<Wallet> GetAsync(string userId, WalletKind kind, int scopeId = 0)

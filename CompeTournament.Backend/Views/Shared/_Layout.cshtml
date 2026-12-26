@@ -1,117 +1,56 @@
-﻿<!DOCTYPE html>
-<html lang="es">
+@{
+    var title = ViewData["Title"] as string;
+    var description = ViewData["Description"] as string ?? "Apuestas entre amigos con fichas, sin dinero: cuotas, boletos, carreras y grupos privados o públicos.";
+}
+<!DOCTYPE html>
+<html lang="es-DO">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Copa Amistosa</title>
-
-    <environment include="Development">
-        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.css" />
-    </environment>
-    <environment exclude="Development">
-        <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css"
-              asp-fallback-href="~/lib/bootstrap/dist/css/bootstrap.min.css"
-              asp-fallback-test-class="sr-only" asp-fallback-test-property="position" asp-fallback-test-value="absolute"
-              crossorigin="anonymous"
-              integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T"/>
-    </environment>
-    <link rel="stylesheet" href="~/css/site.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F1621" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F3F5F9" media="(prefers-color-scheme: light)" />
+    <meta name="description" content="@description" />
+    <meta property="og:title" content="@(title ?? "Copa Amistosa")" />
+    <meta property="og:description" content="@description" />
+    <meta property="og:type" content="website" />
+    <title>@(title == null ? "Copa Amistosa: apuestas entre amigos, sin dinero" : $"{title} · Copa Amistosa")</title>
+    <link rel="icon" href="~/img/logo.svg" type="image/svg+xml" />
+    <link rel="preload" href="~/fonts/barlow-condensed-bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+    <script src="~/js/app/theme.js"></script>
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Copa Amistosa</a>
-                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex flex-sm-row-reverse">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
-                        </li>
-
-                        @if (User.Identity.IsAuthenticated)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Groups" asp-action="Index">Torneos</a>
-                            </li>
-
-                            <li class="nav-item dropdown">
-
-                                <a class="nav-link dropdown-toggle"
-                                   id="navbarDropdown"
-                                   href="#"
-                                   role="button" data-toggle="dropdown" aria-haspopup="true"
-                                   aria-expanded="false">
-                                    @this.User.Identity.Name
-                                </a>
-                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
-                                    <a class="dropdown-item" asp-area="" asp-controller="Accounts" asp-action="ChangeUser">Mi información</a>
-                                    <a class="dropdown-item" asp-area="" asp-controller="Accounts" asp-action="ChangePassword">Cambiar contraseña</a>
-                                    <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item" asp-area=""
-                                       asp-controller="Accounts"
-                                       asp-action="Logout">Cerrar sesión</a>
-                                </div>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area=""
-                                   asp-controller="Accounts"
-                                   asp-action="Login">Iniciar sesión</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area=""
-                                   asp-controller="Accounts"
-                                   asp-action="Register">Crear cuenta</a>
-                            </li>
-                        }
-                    </ul>
-                </div>
-
-            </div>
+<body class="public">
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header class="header">
+        <a class="brand" href="/"><img src="~/img/logo.svg" width="32" height="32" alt="" />Copa Amistosa</a>
+        <nav class="public-nav" aria-label="Cuenta">
+            @if (User.Identity.IsAuthenticated)
+            {
+                <a class="button is-primary is-small" href="/app">Abrir la app</a>
+            }
+            else
+            {
+                <a class="button is-ghost is-small" asp-controller="Accounts" asp-action="Login">Entrar</a>
+                <a class="button is-primary is-small only-wide" asp-controller="Accounts" asp-action="Register">Crear cuenta</a>
+            }
         </nav>
     </header>
-    <div class="container">
-        <partial name="_CookieConsentPartial" />
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Copa Amistosa - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
+    <main id="contenido">
+        @RenderBody()
+    </main>
+    <footer class="public-footer">
+        <div class="public-width">
+            <p>Copa Amistosa es un juego social de pronósticos: no se apuesta dinero real ni se ganan premios en dinero. Las fichas no tienen valor monetario: no se compran, no se venden, no se transfieren y no se canjean por dinero.</p>
+            <p>Solo para mayores de 18 años. Jugar puede provocar adicción y afectar la salud. Línea de Salud Mental: <a href="tel:8092001400">809-200-1400</a>.</p>
+            <p class="public-links">
+                <a href="/">Inicio</a>
+                <a asp-controller="Home" asp-action="Privacy">Privacidad</a>
+                <span>© 2026 Copa Amistosa</span>
+            </p>
         </div>
     </footer>
-
-    <environment include="Development">
-        <script src="~/lib/jquery/dist/jquery.js"></script>
-        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.js"></script>
-    </environment>
-    <environment exclude="Development">
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"
-                asp-fallback-src="~/lib/jquery/dist/jquery.min.js"
-                asp-fallback-test="window.jQuery"
-                crossorigin="anonymous"
-                integrity="sha256-FgpCb/KJQlLNfOu91ta32o/NMZxltwRo8QtmkMRdAu8=">
-        </script>
-        <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.bundle.min.js"
-                asp-fallback-src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"
-                asp-fallback-test="window.jQuery && window.jQuery.fn && window.jQuery.fn.modal"
-                crossorigin="anonymous"
-                integrity="sha384-xrRywqdh3PHs8keKZN+8zzc5TX0GRTLCcmivcbNJWm2rs5C8PRhcEn3czEjhAO9o">
-        </script>
-    </environment>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
-    @RenderSection("Scripts", required: false)
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

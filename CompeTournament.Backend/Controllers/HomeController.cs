@@ -1,18 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
+﻿using System.Diagnostics;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
+using CompeTournament.Backend.Home;
 using CompeTournament.Backend.Models;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CompeTournament.Backend.Controllers
 {
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly ILandingService _landing;
+
+        public HomeController(ILandingService landing)
         {
-            return View();
+            _landing = landing;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            if (User.Identity.IsAuthenticated)
+            {
+                return LocalRedirect("/app");
+            }
+
+            return View(await _landing.GetAsync());
         }
 
         public IActionResult Privacy()
