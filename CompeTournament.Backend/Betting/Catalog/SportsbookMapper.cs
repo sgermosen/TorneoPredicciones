@@ -112,6 +112,7 @@ namespace CompeTournament.Backend.Betting.Catalog
             dto.Suspended = sportEvent.Suspended;
             dto.SuspendReason = sportEvent.SuspendReason;
             dto.IsVirtual = sportEvent.Competition.IsVirtual;
+            dto.HomeFirst = SportProfiles.Get(sportEvent.Competition.Sport.Code).HomeFirst;
             dto.EntrantsCount = sportEvent.Entrants?.Count ?? 0;
             dto.MarketsCount = sportEvent.Markets?.Count(m => m.Type != MarketType.Builder) ?? 0;
         }

@@ -61,6 +61,8 @@ namespace CompeTournament.Backend.Betting.Catalog
 
         public bool AllowsDraw => Family == SportFamily.Goals;
 
+        public bool HomeFirst => Family != SportFamily.Runs && Family != SportFamily.Points;
+
         public bool ResultOnly { get; set; }
 
         public int Periods { get; set; }

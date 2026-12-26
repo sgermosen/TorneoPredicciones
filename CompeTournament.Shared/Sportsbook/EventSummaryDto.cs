@@ -29,6 +29,8 @@ namespace CompeTournament.Shared.Sportsbook
 
         public CompetitorDto Away { get; set; }
 
+        public bool HomeFirst { get; set; }
+
         public int? HomeScore { get; set; }
 
         public int? AwayScore { get; set; }

@@ -121,7 +121,7 @@ namespace CompeTournament.Backend.Betting.Catalog
             doubleChance.Selections.Add(Option(SelectionCodes.HomeOrAway, $"{home} o {away}", doubleChance));
             doubleChance.Selections.Add(Option(SelectionCodes.DrawOrAway, $"Empate o {away}", doubleChance));
             markets.Add(doubleChance);
-            markets.Add(TwoSides(sportEvent, MarketType.DrawNoBet, "Empate no apuesta"));
+            markets.Add(TwoSides(sportEvent, profile, MarketType.DrawNoBet, "Empate no apuesta"));
 
             if (profile.ResultOnly)
             {
@@ -220,17 +220,20 @@ namespace CompeTournament.Backend.Betting.Catalog
 
         private static Market Winner(SportEvent sportEvent, SportProfile profile, MarketPeriod period = MarketPeriod.FullTime)
         {
-            var market = TwoSides(sportEvent, MarketType.Winner, PeriodName(profile, period, profile.WinnerName));
+            var market = TwoSides(sportEvent, profile, MarketType.Winner, PeriodName(profile, period, profile.WinnerName));
             market.Period = period;
             market.IsMain = period == MarketPeriod.FullTime;
             return market;
         }
 
-        private static Market TwoSides(SportEvent sportEvent, MarketType type, string name)
+        private static Market TwoSides(SportEvent sportEvent, SportProfile profile, MarketType type, string name)
         {
             var market = Build(type, name);
-            market.Selections.Add(Option(SelectionCodes.Home, sportEvent.Home.Name, market));
-            market.Selections.Add(Option(SelectionCodes.Away, sportEvent.Away.Name, market));
+            foreach (var code in SidesOf(profile))
+            {
+                market.Selections.Add(Option(code, code == SelectionCodes.Home ? sportEvent.Home.Name : sportEvent.Away.Name, market));
+            }
+
             return market;
         }
 
@@ -252,12 +255,15 @@ namespace CompeTournament.Backend.Betting.Catalog
             market.Line = line;
             market.IsMain = main;
 
-            var home = Option(SelectionCodes.Home, $"{sportEvent.Home.Name} {Signed(line)}", market);
-            home.Line = line;
-            var away = Option(SelectionCodes.Away, $"{sportEvent.Away.Name} {Signed(-line)}", market);
-            away.Line = -line;
-            market.Selections.Add(home);
-            market.Selections.Add(away);
+            foreach (var code in SidesOf(profile))
+            {
+                var isHome = code == SelectionCodes.Home;
+                var side = isHome ? line : -line;
+                var option = Option(code, $"{(isHome ? sportEvent.Home : sportEvent.Away).Name} {LineText.Signed(side)}", market);
+                option.Line = side;
+                market.Selections.Add(option);
+            }
+
             return market;
         }
 
@@ -277,7 +283,7 @@ namespace CompeTournament.Backend.Betting.Catalog
 
             foreach (var (code, label) in new[] { (SelectionCodes.Over, "Más de"), (SelectionCodes.Under, "Menos de") })
             {
-                var option = Option(code, $"{label} {Number(line)}", market);
+                var option = Option(code, $"{label} {LineText.Number(line)}", market);
                 option.Line = line;
                 market.Selections.Add(option);
             }
@@ -377,8 +383,11 @@ namespace CompeTournament.Backend.Betting.Catalog
             }
         }
 
-        private static string Signed(decimal line) => line > 0 ? $"+{Number(line)}" : line == 0 ? "0" : Number(line);
-
-        private static string Number(decimal line) => line.ToString("0.##", Spanish);
+        private static string[] SidesOf(SportProfile profile)
+        {
+            return profile.HomeFirst
+                ? new[] { SelectionCodes.Home, SelectionCodes.Away }
+                : new[] { SelectionCodes.Away, SelectionCodes.Home };
+        }
     }
 }

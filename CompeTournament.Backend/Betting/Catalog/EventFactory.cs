@@ -28,7 +28,7 @@ namespace CompeTournament.Backend.Betting.Catalog
             var sportEvent = Start(draft, EventFormat.HeadToHead);
             sportEvent.Home = draft.Home;
             sportEvent.Away = draft.Away;
-            sportEvent.Name = draft.Name ?? $"{draft.Away.Name} vs {draft.Home.Name}";
+            sportEvent.Name = draft.Name ?? MatchName(draft);
             return Open(sportEvent);
         }
 
@@ -88,6 +88,13 @@ namespace CompeTournament.Backend.Betting.Catalog
 
             _context.SportEvents.Add(sportEvent);
             return sportEvent;
+        }
+
+        private static string MatchName(MatchDraft draft)
+        {
+            return SportProfiles.Get(draft.Competition.Sport.Code).HomeFirst
+                ? $"{draft.Home.Name} vs {draft.Away.Name}"
+                : $"{draft.Away.Name} vs {draft.Home.Name}";
         }
 
         private DateTime Now() => _clock.GetUtcNow().UtcDateTime;
