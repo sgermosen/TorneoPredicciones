@@ -101,8 +101,10 @@ docker compose up --build
 Antes de levantarlo, completa en `.env` los valores de `MSSQL_SA_PASSWORD`,
 `TOKENS_KEY` y `SEED_DEFAULT_PASSWORD`. El archivo `.env` no se versiona.
 
-Levanta el backend en `http://localhost:8080` junto con SQL Server. Verifica con
-`http://localhost:8080/health`.
+Levanta el backend en `http://localhost:8080` junto con SQL Server, que guarda sus
+datos en un volumen de Docker. Verifica con `http://localhost:8080/health`. Para
+publicarlo detrás de un proxy con HTTPS, pon `PROXY_ENABLED=true` y tu dominio en
+`ALLOWED_HOSTS`.
 
 ### Usuarios de ejemplo
 
