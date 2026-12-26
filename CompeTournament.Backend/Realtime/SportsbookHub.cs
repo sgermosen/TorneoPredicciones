@@ -1,13 +1,13 @@
 namespace CompeTournament.Backend.Realtime
 {
     using CompeTournament.Backend.Betting.Catalog;
-    using Microsoft.AspNetCore.Authentication.JwtBearer;
+    using CompeTournament.Backend.Security;
     using Microsoft.AspNetCore.Authorization;
     using Microsoft.AspNetCore.SignalR;
     using System;
     using System.Threading.Tasks;
 
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(AuthenticationSchemes = ApiAuthentication.Scheme)]
     public class SportsbookHub : Hub
     {
         public const string Lobby = "lobby";

@@ -10,6 +10,7 @@ using CompeTournament.Backend.Persistence.Contracts;
 using CompeTournament.Backend.Persistence.Implementations;
 using CompeTournament.Backend.Plays;
 using CompeTournament.Backend.Realtime;
+using CompeTournament.Backend.Security;
 using CompeTournament.Backend.Wallets;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -66,6 +67,7 @@ namespace CompeTournament.Backend
                 .AddEntityFrameworkStores<ApplicationDbContext>();
 
             builder.Services.AddAuthentication()
+                .AddApiScheme()
                 .AddJwtBearer(cfg =>
                 {
                     cfg.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
@@ -180,6 +182,11 @@ namespace CompeTournament.Backend
             {
                 options.LoginPath = "/Accounts/Login";
                 options.AccessDeniedPath = "/Accounts/NotAuthorized";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+                    ? CookieSecurePolicy.SameAsRequest
+                    : CookieSecurePolicy.Always;
             });
 
             builder.Services.AddControllersWithViews();
@@ -247,15 +254,7 @@ namespace CompeTournament.Backend
                 app.UseHsts();
             }
 
-            app.Use(async (context, next) =>
-            {
-                var headers = context.Response.Headers;
-                headers["X-Content-Type-Options"] = "nosniff";
-                headers["X-Frame-Options"] = "DENY";
-                headers["Referrer-Policy"] = "no-referrer";
-                headers["X-Permitted-Cross-Domain-Policies"] = "none";
-                await next();
-            });
+            app.UseSecurityHeaders();
 
             app.UseWhen(
                 context => !context.Request.Path.StartsWithSegments("/api")

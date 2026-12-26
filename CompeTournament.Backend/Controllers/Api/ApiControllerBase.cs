@@ -1,13 +1,14 @@
 namespace CompeTournament.Backend.Controllers.Api
 {
     using CompeTournament.Backend.Helpers;
-    using Microsoft.AspNetCore.Authentication.JwtBearer;
+    using CompeTournament.Backend.Security;
     using Microsoft.AspNetCore.Authorization;
     using Microsoft.AspNetCore.Mvc;
     using System.Security.Claims;
 
     [ApiController]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(AuthenticationSchemes = ApiAuthentication.Scheme)]
+    [TypeFilter(typeof(CookieAntiforgeryFilter))]
     public abstract class ApiControllerBase : ControllerBase
     {
         protected string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);

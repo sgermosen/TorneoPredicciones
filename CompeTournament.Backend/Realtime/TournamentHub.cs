@@ -1,14 +1,14 @@
 namespace CompeTournament.Backend.Realtime
 {
     using CompeTournament.Backend.Data;
-    using Microsoft.AspNetCore.Authentication.JwtBearer;
+    using CompeTournament.Backend.Security;
     using Microsoft.AspNetCore.Authorization;
     using Microsoft.AspNetCore.SignalR;
     using Microsoft.EntityFrameworkCore;
     using System.Security.Claims;
     using System.Threading.Tasks;
 
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(AuthenticationSchemes = ApiAuthentication.Scheme)]
     public class TournamentHub : Hub
     {
         public static string GroupName(int groupId) => $"group-{groupId}";

@@ -1,0 +1,29 @@
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es-DO">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F1621" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F3F5F9" media="(prefers-color-scheme: light)" />
+    <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <title>Copa Amistosa</title>
+    <link rel="icon" href="~/img/logo.svg" type="image/svg+xml" />
+    <link rel="preload" href="~/fonts/barlow-condensed-semibold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+<body>
+    <div id="app">
+        <p class="boot">Cargando Copa Amistosa…</p>
+    </div>
+    <noscript>Activa JavaScript para usar Copa Amistosa.</noscript>
+    <script src="~/js/app/theme.js"></script>
+    <script src="~/lib/signalr/signalr.js"></script>
+    <script type="module" src="~/js/app/main.js"></script>
+</body>
+</html>
