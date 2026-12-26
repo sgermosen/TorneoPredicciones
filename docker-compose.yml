@@ -27,7 +27,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Database__Provider: SqlServer
-      ConnectionStrings__SqlServerCnn: "Server=db,1433;Database=CompeTournamentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD en .env};TrustServerCertificate=True;MultipleActiveResultSets=true"
+      ConnectionStrings__SqlServerCnn: "Server=db,1433;Database=CompeTournamentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD en .env};TrustServerCertificate=True"
       Tokens__Key: "${TOKENS_KEY:?Defina TOKENS_KEY en .env}"
       Tokens__Issuer: CompeTournament
       Tokens__Audience: CompeTournamentUsers

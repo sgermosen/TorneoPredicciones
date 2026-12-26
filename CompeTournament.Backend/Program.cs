@@ -180,6 +180,7 @@ namespace CompeTournament.Backend
             builder.Services.AddScoped<ITeamRepository, TeamRepository>();
             builder.Services.AddScoped<IMatchRepository, MatchRepository>();
 
+            builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
             builder.Services.ConfigureApplicationCookie(options =>
             {
                 options.LoginPath = "/Accounts/Login";

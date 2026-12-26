@@ -87,7 +87,7 @@
                 return;
             }
 
-            var tournamentType = _context.TournamentTypes.First();
+            var tournamentType = _context.TournamentTypes.OrderBy(t => t.Id).First();
 
             var group = new Group
             {
@@ -139,7 +139,7 @@
                 return;
             }
 
-            var tournamentType = _context.TournamentTypes.First();
+            var tournamentType = _context.TournamentTypes.OrderBy(t => t.Id).First();
 
             var group = new Group
             {
@@ -350,7 +350,7 @@
                 Email = userName,
                 UserName = userName,
                 PhoneNumber = "809 555 0100",
-                UserType= _context.UserTypes.FirstOrDefault() 
+                UserType= _context.UserTypes.OrderBy(t => t.Id).FirstOrDefault()
                 //CityId = context.Countries.FirstOrDefault().Cities.FirstOrDefault().Id,
                 //City = context.Countries.FirstOrDefault().Cities.FirstOrDefault()
             };

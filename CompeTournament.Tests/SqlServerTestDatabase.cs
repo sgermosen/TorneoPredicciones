@@ -17,7 +17,7 @@ namespace CompeTournament.Tests
 
         public override string Provider => "SqlServer";
         public override string ConnectionString =>
-            new SqlConnectionStringBuilder(_server) { InitialCatalog = _name, MultipleActiveResultSets = true }.ConnectionString;
+            new SqlConnectionStringBuilder(_server) { InitialCatalog = _name }.ConnectionString;
 
         public override TestDatabase Copy()
         {
